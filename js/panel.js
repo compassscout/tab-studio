@@ -10,6 +10,7 @@ import { confirmAction } from './dialog.js';
 import { openHistory, openBookmarks } from './browserdata.js';
 import { refreshThumb, seedWallpapers, randomNext } from './wallpaper.js';
 import { latestBackupTime, restoreLatestBackup } from './db.js';
+import { visibleTools, openTool, refreshToolAvailability } from './tools.js';
 
 let addCategory = 'popular';
 let addKeyword = '';
@@ -36,7 +37,7 @@ export function switchTab(tab) {
   document.querySelectorAll('.panel-page').forEach((p) => p.classList.toggle('active', p.dataset.page === tab));
   const body = document.getElementById('panel-body');
   if (body) body.scrollTop = 0;
-  if (tab === 'me') refreshStats();
+  if (tab === 'me') { refreshStats(); renderToolList(); }
   if (tab === 'settings') refreshSettingsUI();
 }
 
@@ -164,6 +165,43 @@ function refreshStats() {
   set('stat-pages', pages.length);
 }
 
+/* 「本机工具」列表：从注册表渲染，桌面壳扫描不到目录的工具自动隐藏 */
+function renderToolList() {
+  const wrap = document.getElementById('tool-list');
+  if (!wrap) return;
+  const tools = visibleTools();
+  wrap.innerHTML = '';
+  if (!tools.length) {
+    const tip = document.createElement('div');
+    tip.className = 'tool-empty';
+    tip.textContent = '没有可用的本机工具。';
+    wrap.appendChild(tip);
+    return;
+  }
+  tools.forEach((tool) => {
+    const row = document.createElement('div');
+    row.className = 'card-row';
+    const info = document.createElement('div');
+    info.innerHTML = `<div class="card-title">${escapeHtml(tool.name)}</div>
+      <div class="tool-desc">${escapeHtml(tool.desc || '')}</div>`;
+    const actions = document.createElement('div');
+    actions.className = 'btn-row';
+    const open = document.createElement('button');
+    open.className = 'btn primary';
+    open.textContent = '打开';
+    open.addEventListener('click', () => openTool(tool.id));
+    const pin = document.createElement('button');
+    pin.className = 'btn ghost';
+    pin.textContent = '固定到 Dock';
+    pin.addEventListener('click', () => window.app?.pinDock?.(`tool-${tool.id}`));
+    actions.appendChild(open);
+    actions.appendChild(pin);
+    row.appendChild(info);
+    row.appendChild(actions);
+    wrap.appendChild(row);
+  });
+}
+
 function refreshProfile() {
   const meta = loadMeta();
   const avatar = document.getElementById('me-avatar');
@@ -259,8 +297,15 @@ async function doRepair() {
   folders.forEach((f) => {
     if (!Array.isArray(f.iconIds)) f.iconIds = [];
     const before = f.iconIds.length;
-    f.iconIds = f.iconIds.filter((id) => sites.some((s) => s.id === id));
+    f.iconIds = f.iconIds.filter((id) => sites.some((s) => s.id === id) || WIDGET_IDS.includes(id));
     droppedMembers += before - f.iconIds.length;
+    /* 分栏视图的栏目里也要清掉悬空引用 */
+    if (Array.isArray(f.groups)) {
+      f.groups.forEach((g) => {
+        if (!Array.isArray(g.iconIds)) { g.iconIds = []; return; }
+        g.iconIds = g.iconIds.filter((id) => f.iconIds.includes(id));
+      });
+    }
   });
   if (droppedMembers) summary.push(`清理文件夹里 ${droppedMembers} 个失效成员`);
   const { db } = await import('./db.js');
@@ -320,6 +365,9 @@ export function initPanel() {
 
   refreshProfile();
   refreshStats();
+  renderToolList();
+  /* 桌面壳会扫描 tools/ 目录：扫完再渲染一次，缺目录的工具就不会出现在列表里 */
+  refreshToolAvailability().then(() => renderToolList());
   document.getElementById('me-name')?.addEventListener('input', debounce((e) => {
     saveMeta({ nickname: e.target.value.trim() });
     refreshProfile();
@@ -348,6 +396,16 @@ export function initPanel() {
     if (file) doImport(file);
   });
   document.getElementById('repair-btn')?.addEventListener('click', doRepair);
+  document.getElementById('smart-organize-btn')?.addEventListener('click', async () => {
+    const { organizeWithRules } = await import('./smartgroup.js');
+    await organizeWithRules();
+    refreshStats();
+  });
+  document.getElementById('smart-ai-btn')?.addEventListener('click', async () => {
+    const { organizeWithAI } = await import('./smartgroup.js');
+    await organizeWithAI();
+    refreshStats();
+  });
   document.getElementById('icon-cache-btn')?.addEventListener('click', async () => {
     await clearIconCache();
     renderAll();

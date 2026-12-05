@@ -18,19 +18,20 @@ export const CATEGORIES = [
   { id: 'others', label: '其他', icon: 'i-folder' },
 ];
 
-/** 默认首屏站点（首次安装写入） */
+/** 默认首屏站点（首次安装写入）：搜索 / 内容平台 / AI / 创作协作 / 购物，一屏够用又不花 */
 export const DEFAULT_SITES = [
-  { name: '京东', url: 'https://www.jd.com', color: '#e1251b', cat: 'shopping' },
-  { name: '淘宝', url: 'https://www.taobao.com', color: '#ff5000', cat: 'shopping' },
   { name: '百度', url: 'https://www.baidu.com', color: '#2932e1', cat: 'popular' },
-  { name: '微博', url: 'https://weibo.com', color: '#e6162d', cat: 'social' },
-  { name: '知乎', url: 'https://www.zhihu.com', color: '#0066ff', cat: 'social' },
   { name: '哔哩哔哩', url: 'https://www.bilibili.com', color: '#fb7299', cat: 'music' },
+  { name: '知乎', url: 'https://www.zhihu.com', color: '#0066ff', cat: 'social' },
+  { name: '小红书', url: 'https://www.xiaohongshu.com', color: '#ff2741', cat: 'social' },
+  { name: '抖音', url: 'https://www.douyin.com', color: '#111111', cat: 'music' },
+  { name: '微博', url: 'https://weibo.com', color: '#e6162d', cat: 'social' },
+  { name: '豆包', url: 'https://www.doubao.com', color: '#4c8bf5', cat: 'popular' },
+  { name: 'DeepSeek', url: 'https://chat.deepseek.com', color: '#4d6bfe', cat: 'tech' },
+  { name: '即梦 AI', url: 'https://jimeng.jianying.com', color: '#7c5cff', cat: 'photos' },
   { name: 'GitHub', url: 'https://github.com', color: '#24292f', cat: 'tech' },
-  { name: '网易云音乐', url: 'https://music.163.com', color: '#e60026', cat: 'music' },
-  { name: '豆瓣', url: 'https://www.douban.com', color: '#2eaf6d', cat: 'reading' },
-  { name: '少数派', url: 'https://sspai.com', color: '#d54354', cat: 'tech' },
-  { name: '爱奇艺', url: 'https://www.iqiyi.com', color: '#00be06', cat: 'music' },
+  { name: 'Notion', url: 'https://www.notion.so', color: '#000000', cat: 'apps' },
+  { name: '淘宝', url: 'https://www.taobao.com', color: '#ff5000', cat: 'shopping' },
 ];
 
 export const PRESET_SITES = [

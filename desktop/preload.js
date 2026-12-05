@@ -20,6 +20,12 @@ contextBridge.exposeInMainWorld('desktop', {
   /** 供「添加当前网页」使用：应用内最后打开的网页 */
   getLastPage: () => ipcRenderer.invoke('studio:last-page'),
 
+  /** 本机工具：tools/ 下实际存在的目录名，页面据此隐藏缺失入口 */
+  listTools: () => ipcRenderer.invoke('studio:list-tools'),
+
+  /** 打开本机工具（独立窗口），返回 { ok } */
+  openTool: (dir) => ipcRenderer.invoke('studio:open-tool', String(dir || '')),
+
   /** 交给系统浏览器打开（备用出口） */
   openExternal: (url) => ipcRenderer.invoke('studio:open-external', String(url || '')),
 

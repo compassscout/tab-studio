@@ -5,6 +5,10 @@ import { loadConfig, saveConfig, loadMeta, saveMeta, currentLayout } from './con
 import { DEFAULT_SITES } from './presets.js';
 
 export const WIDGET_IDS = ['widget-weather', 'widget-todo', 'widget-note', 'widget-folder', 'widget-walls', 'widget-settings'];
+/* 系统工具 = 六个原生小组件 + 本机工具（画板等）。所有工作台的默认 Dock 和「系统工具」文件夹都用这一套打底 */
+export const SYSTEM_TOOL_IDS = ['tool-whiteboard'];
+export const SYSTEM_ENTRY_IDS = [...WIDGET_IDS, ...SYSTEM_TOOL_IDS];
+export const SYS_FOLDER_ID = 'folder-sys-01';
 
 const state = {
   sites: [], folders: [], pages: [], wallpapers: [], todos: [],
@@ -169,7 +173,15 @@ export function getPage(id) { return state.pages.find((p) => p.id === id) || nul
 export async function syncWidgetSlots() {
   const cfg = loadConfig();
   const present = new Set();
+  /* 小组件也可能被收进文件夹，这算"已经出现在界面上"，不再往分页里补 */
+  state.folders.forEach((folder) => (folder.iconIds || []).forEach((id) => {
+    if (WIDGET_IDS.includes(id)) present.add(id);
+  }));
   let changed = false;
+  /* 已经手工把小组件收进文件夹的老环境，记下标记，避免以后被当成全新环境再建一次 */
+  if (!loadMeta().sysFolderSeeded && state.folders.some((f) => (f.iconIds || []).some((id) => WIDGET_IDS.includes(id)))) {
+    saveMeta({ sysFolderSeeded: true });
+  }
   state.pages.forEach((page) => {
     const before = page.siteIds.length;
     page.siteIds = page.siteIds.filter((id) => {
@@ -183,10 +195,31 @@ export async function syncWidgetSlots() {
   });
   if (cfg.showWidgets && state.pages[0]) {
     const missing = WIDGET_IDS.filter((id) => !present.has(id));
-    if (missing.length) {
+    /* 全新环境（6 个小组件一个都没出现）默认收进一个「系统工具」文件夹，首屏更干净 */
+    const freshInstall = missing.length === WIDGET_IDS.length && !loadMeta().sysFolderSeeded;
+    if (freshInstall) {
+      const folder = { id: SYS_FOLDER_ID, name: '系统工具', iconIds: SYSTEM_ENTRY_IDS.slice(), groups: [] };
+      if (!state.folders.some((f) => f.id === folder.id)) {
+        state.folders.push(folder);
+        await db.put('folders', folder);
+      }
+      saveMeta({ sysFolderSeeded: true });
+      state.pages[0].siteIds = [folder.id, ...state.pages[0].siteIds];
+      changed = true;
+    } else if (missing.length) {
       state.pages[0].siteIds = [...missing, ...state.pages[0].siteIds];
       changed = true;
     }
+  }
+  /* 老环境补一次：把本机工具（画板）并进已经存在的「系统工具」文件夹，不动用户其它编排 */
+  if (!loadMeta().sysFolderToolsV1) {
+    const folder = state.folders.find((f) => f.id === SYS_FOLDER_ID);
+    if (folder) {
+      const ids = folder.iconIds || (folder.iconIds = []);
+      SYSTEM_TOOL_IDS.forEach((id) => { if (!ids.includes(id)) ids.push(id); });
+      await db.put('folders', folder);
+    }
+    saveMeta({ sysFolderToolsV1: true });
   }
   if (changed) await Promise.all(state.pages.map((p) => db.put('pages', p)));
 }
@@ -452,7 +485,7 @@ export async function deleteFolder(id) {
   state.pages.forEach((p) => { p.siteIds = p.siteIds.filter((x) => x !== id); });
   const first = state.pages[0];
   folder.iconIds.forEach((siteId) => {
-    if (getSite(siteId) && !state.pages.some((p) => p.siteIds.includes(siteId))) {
+    if ((getSite(siteId) || WIDGET_IDS.includes(siteId)) && !state.pages.some((p) => p.siteIds.includes(siteId))) {
       first.siteIds.push(siteId);
     }
   });
@@ -476,7 +509,7 @@ export async function removeSiteFromFolder(folderId, siteId) {
   folder.iconIds = folder.iconIds.filter((x) => x !== siteId);
   await db.put('folders', folder);
   const first = state.pages[0];
-  if (getSite(siteId) && !state.pages.some((p) => p.siteIds.includes(siteId))) {
+  if ((getSite(siteId) || WIDGET_IDS.includes(siteId)) && !state.pages.some((p) => p.siteIds.includes(siteId))) {
     first.siteIds.push(siteId);
     await db.put('pages', first);
     await reflowPages();

@@ -67,6 +67,23 @@ const CSP = [
   "form-action 'none'",
 ].join('; ');
 
+/* 工具页（画板等）：仍然只跑本地脚本，额外放开 blob worker
+ * ——画板做图片压缩 / 字体处理时会用 Worker(blob:)，新标签页不需要，所以分开放 */
+const CSP_TOOL = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https: data: blob:",
+  "media-src 'self' blob: https:",
+  "worker-src 'self' blob:",
+  "child-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+
 function registerAppProtocol() {
   protocol.handle(SCHEME, async (request) => {
     let url;
@@ -88,7 +105,10 @@ function registerAppProtocol() {
       const headers = new Headers(res.headers);
       headers.set('Content-Type', MIME[ext] || 'application/octet-stream');
       headers.set('Cache-Control', 'no-cache');
-      if (ext === '.html') headers.set('Content-Security-Policy', CSP);
+      if (ext === '.html') {
+        const isTool = rel.startsWith('/tools/');
+        headers.set('Content-Security-Policy', isTool ? CSP_TOOL : CSP);
+      }
       return new Response(res.body, { status: 200, headers });
     } catch (e) {
       return new Response('not found', { status: 404 });
@@ -246,8 +266,78 @@ function openSiteWindow(rawUrl, { newTab = true } = {}) {
   return win;
 }
 
-function notify(message) {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
+/* ---------------- 本机工具（tools/<dir>/index.html） ---------------- */
+
+/* 工具标题：注册表里也有一份，这里只用于窗口标题 */
+const TOOL_TITLES = { whiteboard: '画板' };
+const toolWindows = new Map();
+
+/** 扫描 tools/ 下真实存在的工具目录（没有 index.html 的不算），页面据此隐藏缺失入口 */
+function listToolDirs() {
+  try {
+    const dir = path.join(ROOT, 'tools');
+    return fs.readdirSync(dir, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && fs.existsSync(path.join(dir, d.name, 'index.html')))
+      .map((d) => d.name);
+  } catch (e) {
+    return [];
+  }
+}
+
+/** 打开工具窗口：同目录只开一个，已开着就聚焦 */
+function openToolWindow(name) {
+  const dir = String(name || '');
+  if (!listToolDirs().includes(dir)) return null;
+  const existing = toolWindows.get(dir);
+  if (existing && !existing.isDestroyed()) {
+    if (existing.isMinimized()) existing.restore();
+    existing.focus();
+    return existing;
+  }
+
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    minWidth: 900,
+    minHeight: 620,
+    backgroundColor: '#121212',
+    title: `${TOOL_TITLES[dir] || dir} — TAB STUDIO`,
+    icon: APP_ICON,
+    autoHideMenuBar: true,
+    show: false,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+      /* 画布动画多，别让后台节流把渲染压住 */
+      backgroundThrottling: false,
+    },
+  });
+  win.setMenuBarVisibility(false);
+
+  /* 工具页里的外链一律交给站点窗口，不在工具窗口里导航走 */
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (isWebUrl(url)) { openSiteWindow(url, { newTab: true }); return { action: 'deny' }; }
+    if (/^mailto:/i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (event, url) => {
+    if (url.startsWith(`${ORIGIN}/tools/`)) return;
+    event.preventDefault();
+    if (isWebUrl(url)) openSiteWindow(url, { newTab: true });
+  });
+
+  win.once('ready-to-show', () => win.show());
+  win.on('closed', () => toolWindows.delete(dir));
+  toolWindows.set(dir, win);
+
+  const loading = win.loadURL(`${ORIGIN}/tools/${dir}/index.html`);
+  if (loading && loading.catch) loading.catch(() => {});
+  return win;
+}
+
+function notify(message) {  if (!mainWindow || mainWindow.isDestroyed()) return;
   mainWindow.webContents.send('studio:toast', String(message || ''));
 }
 
@@ -354,6 +444,12 @@ function buildMenu() {
         { label: '缩小', accelerator: 'CmdOrCtrl+-', role: 'zoomOut' },
         { type: 'separator' },
         { label: '全屏', accelerator: 'F11', role: 'togglefullscreen' },
+      ],
+    },
+    {
+      label: '工具',
+      submenu: [
+        { label: '画板', accelerator: 'CmdOrCtrl+Shift+D', click: () => openToolWindow('whiteboard') },
       ],
     },
     {
@@ -466,6 +562,11 @@ if (!gotLock) {
       return { ok: true };
     });
     ipcMain.handle('studio:last-page', () => lastSite);
+    ipcMain.handle('studio:list-tools', () => listToolDirs());
+    ipcMain.handle('studio:open-tool', (_e, dir) => {
+      const win = openToolWindow(dir);
+      return { ok: !!win };
+    });
     ipcMain.handle('studio:open-external', (_e, url) => {
       if (/^https?:\/\//i.test(url) || /^mailto:/i.test(url)) shell.openExternal(url);
       return { ok: true };

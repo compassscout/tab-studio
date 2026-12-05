@@ -22,7 +22,7 @@ const DIST = path.join(ROOT, 'dist');
 const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8')).version;
 if (!version) { console.error('manifest.json 缺 version'); process.exit(1); }
 
-const EXT_ITEMS = ['manifest.json', 'newtab.html', 'css', 'js', 'icons', 'images', 'popup.html'];
+const EXT_ITEMS = ['manifest.json', 'newtab.html', 'css', 'js', 'icons', 'images', 'popup.html', 'tools'];
 const DOC_FILES = ['README.md', '安装说明.md'];
 const WEB_DOC = '网页版说明.txt';
 
@@ -46,7 +46,7 @@ function zip(cwd, out, args) {
 }
 
 /* 1. 刷新 dist 静态镜像（index.html 保留，只替换其余文件） */
-for (const item of ['css', 'js', 'icons', 'images', 'manifest.json', 'newtab.html', 'popup.html']) {
+for (const item of ['css', 'js', 'icons', 'images', 'tools', 'manifest.json', 'newtab.html', 'popup.html']) {
   rm(path.join(DIST, item));
   cp(item, DIST);
 }

@@ -4,6 +4,7 @@ import { openSiteEditor, renameFolder, openAllFolder, removeFolder, openFolder }
 import { renderAll } from './render.js';
 import { confirmAction, askText } from './dialog.js';
 import { openUrl, toast, toastAction } from './utils.js';
+import { getTool } from './tools.js';
 
 const menu = document.getElementById('ctx-menu');
 
@@ -179,6 +180,25 @@ export function openWidgetMenu(e, widgetId) {
 function getCurrentPageId() {
   const app = window.app;
   return app?.pageId ? app.pageId() : null;
+}
+
+/** 本机工具（画板这类）在文件夹里的右键菜单 */
+export function openToolMenu(e, toolId, { folderId = null } = {}) {
+  const tool = getTool(toolId.slice(5));
+  if (!tool) return;
+  menu.innerHTML = '';
+  title(tool.name);
+  item('打开', () => window.app?.openTool?.(tool.id));
+  item('固定到 Dock', () => window.app?.pinDock?.(toolId));
+  if (folderId) {
+    item('从文件夹移出', async () => {
+      const { removeSiteFromFolder } = await import('./store.js');
+      await removeSiteFromFolder(folderId, toolId);
+      renderAll();
+      toast(`「${tool.name}」已移出文件夹`);
+    });
+  }
+  place(e.clientX, e.clientY);
 }
 
 export function initContextMenu() {

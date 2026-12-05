@@ -347,6 +347,24 @@ function build() {
     body.appendChild(row('自定义', add, '用 %s 代表关键词'));
   }
 
+  /* 智能整理（可选 AI） */
+  {
+    const body = group('smart', '智能整理', '默认用内置规则，离线可用；填了 API 才联网');
+    body.appendChild(row('AI 判断长尾站点', makeSwitch('aiEnabled'), '关闭时只用内置规则库'));
+    const cfg0 = loadConfig();
+    const mkInput = (key, placeholder, type = 'text') => {
+      const input = el('input', 'ai-input');
+      input.type = type;
+      input.value = cfg0[key] || '';
+      input.placeholder = placeholder;
+      input.addEventListener('change', () => saveConfig({ [key]: input.value.trim() }));
+      return input;
+    };
+    body.appendChild(row('接口地址', mkInput('aiBaseUrl', 'https://api.openai.com/v1'), '兼容 OpenAI 的 /chat/completions'));
+    body.appendChild(row('API Key', mkInput('aiApiKey', 'sk-...', 'password'), '只存本机，不会上传'));
+    body.appendChild(row('模型名', mkInput('aiModel', 'gpt-4o-mini / deepseek-chat'), '按服务商文档填写'));
+  }
+
   /* 通用 */
   {
     const body = group('general', '通用');

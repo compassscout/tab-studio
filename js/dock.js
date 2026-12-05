@@ -1,24 +1,48 @@
 /* dock.js — macOS 风格底部 Dock：拖入固定 / 拖出移除 / 排序 / 悬停放大 */
-import { getSite, getFolder, getState } from './store.js';
+import { getSite, getFolder, getState, WIDGET_IDS, SYSTEM_ENTRY_IDS } from './store.js';
 import { WIDGETS } from './render.js';
-import { loadConfig, saveConfig } from './config.js';
+import { loadConfig, saveConfig, loadMeta, saveMeta, rememberWorkspaceDock } from './config.js';
 import { paintIcon, paintMiniIcon } from './favicon.js';
 import { openUrl, toast } from './utils.js';
+import { toolOfDockId, openTool } from './tools.js';
 
 let dragPayload = null;
 let dropHandled = false;
 
-/* 默认 Dock：小组件常驻，后面接常用站点（只补一次，之后完全以用户排序为准） */
-const DEFAULT_WIDGET_IDS = ['widget-settings', 'widget-folder', 'widget-todo', 'widget-weather', 'widget-note', 'widget-walls'];
+/* 默认 Dock：4 个系统小组件 + 4 个常用站点（只补一次，之后完全以用户排序为准） */
+const DEFAULT_WIDGET_IDS = ['widget-folder', 'widget-settings', 'widget-todo', 'widget-weather'];
+/* 默认固定进 Dock 的站点，按域名匹配；新装用户站点还没被改动过，顺序即默认站点顺序 */
+const DEFAULT_DOCK_HOSTS = ['bilibili.com', 'zhihu.com', 'doubao.com', 'github.com'];
+
+function hostOf(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); }
+  catch (e) { return ''; }
+}
 
 function seedDock() {
   const cfg = config();
-  if (cfg.dockSeedV2) return;
-  const current = Array.isArray(cfg.dockIds)
-    ? cfg.dockIds
-    : getState().sites.slice(0, 4).map((s) => s.id);
+  /* 系统工具（小组件 + 画板）统一排在 Dock 最前头；老环境只补一次，之后完全以用户排序为准 */
+  const sysIds = SYSTEM_ENTRY_IDS.filter((id) => (id.startsWith('widget-') ? !!widgetOf(id) : true));
+  if (!loadMeta().dockToolsV1) {
+    const base = (Array.isArray(cfg.dockIds) ? cfg.dockIds : []).filter((id) => !sysIds.includes(id));
+    saveConfig({ dockIds: [...sysIds, ...base].slice(0, 20) }, { silent: true });
+    saveMeta({ dockToolsV1: true });
+  }
+  const next = config();
+  if (next.dockSeedV2) return;
+  let current;
+  if (Array.isArray(next.dockIds)) {
+    current = next.dockIds;
+  } else {
+    const sites = getState().sites;
+    const picked = DEFAULT_DOCK_HOSTS
+      .map((h) => sites.find((s) => hostOf(s.url) === h))
+      .filter(Boolean)
+      .map((s) => s.id);
+    current = picked.length ? picked : sites.slice(0, 4).map((s) => s.id);
+  }
   const merged = [];
-  DEFAULT_WIDGET_IDS.forEach((id) => { if (!merged.includes(id) && widgetOf(id)) merged.push(id); });
+  sysIds.forEach((id) => { if (!merged.includes(id)) merged.push(id); });
   current.forEach((id) => { if (!merged.includes(id)) merged.push(id); });
   saveConfig({ dockIds: merged.slice(0, 20), dockSeedV2: true }, { silent: true });
 }
@@ -47,11 +71,12 @@ function fitDock() {
 
 function setIds(next) {
   saveConfig({ dockIds: next });
+  rememberWorkspaceDock(next);
   renderDock();
 }
 
 export function pinToDock(id) {
-  if (!getSite(id) && !getFolder(id) && !widgetOf(id)) return;
+  if (!getSite(id) && !getFolder(id) && !widgetOf(id) && !toolOfDockId(id)) return;
   if (has(id)) { toast('已经在 Dock 里了'); return; }
   setIds([...ids(), id].slice(0, 20));
   toast('已固定到 Dock');
@@ -66,15 +91,24 @@ export function unpinFromDock(id) {
 function folderIcon(folder, size) {
   const el = document.createElement('span');
   el.className = 'dock-folder';
-  const members = folder.iconIds.map(getSite).filter(Boolean).slice(0, 9);
-  if (!members.length) {
+  const memberIds = folder.iconIds.slice(0, 9);
+  if (!memberIds.length) {
     el.innerHTML = '<svg><use href="#i-folder"/></svg>';
     return el;
   }
-  members.forEach((site) => {
+  memberIds.forEach((id) => {
     const mini = document.createElement('span');
     mini.className = 'dock-mini';
-    paintMiniIcon(mini, site);
+    const widgetId = WIDGET_IDS.includes(id) ? id : null;
+    if (widgetId) {
+      /* 文件夹里的系统小组件：用线稿图标占位，避免空白格 */
+      const key = widgetId.replace('widget-', '');
+      mini.classList.add('widget-mini');
+      mini.innerHTML = `<svg><use href="#i-${key === 'walls' ? 'picture' : key}"/></svg>`;
+    } else {
+      const site = getSite(id);
+      if (site) paintMiniIcon(mini, site);
+    }
     el.appendChild(mini);
   });
   return el;
@@ -84,7 +118,8 @@ function dockItem(id) {
   const site = getSite(id);
   const folder = getFolder(id);
   const widget = widgetOf(id);
-  if (!site && !folder && !widget) return null;
+  const tool = toolOfDockId(id);
+  if (!site && !folder && !widget && !tool) return null;
   const el = document.createElement('button');
   el.className = 'dock-item';
   el.dataset.id = id;
@@ -99,13 +134,17 @@ function dockItem(id) {
   } else if (folder) {
     icon.classList.add('folder');
     icon.appendChild(folderIcon(folder, 42));
-  } else {
+  } else if (widget) {
     icon.classList.add('widget', 'widget-' + widget.key);
     icon.innerHTML = `<svg><use href="#${widget.icon}"/></svg>`;
+  } else {
+    /* 本机工具：用线稿图标，和小组件同一套观感 */
+    icon.classList.add('widget', 'tool-' + tool.id);
+    icon.innerHTML = `<svg><use href="#${tool.icon}"/></svg>`;
   }
   const label = document.createElement('span');
   label.className = 'dock-label';
-  label.textContent = site ? site.name : folder ? folder.name : widget.label;
+  label.textContent = site ? site.name : folder ? folder.name : widget ? widget.label : tool.name;
   el.appendChild(icon);
   el.appendChild(label);
 
@@ -113,6 +152,7 @@ function dockItem(id) {
     const cfg = loadConfig();
     if (site) openUrl(site.url, { newTab: cfg.openSiteNewTab || e.ctrlKey || e.metaKey });
     else if (folder) window.app?.openFolder?.(folder.id);
+    else if (tool) openTool(tool.id);
     else {
       const action = {
         weather: 'openWeather', todo: 'openTodo', note: 'openNote',
@@ -272,6 +312,7 @@ export function dockMenu(e, id) {
   const site = getSite(id);
   const folder = getFolder(id);
   const widget = widgetOf(id);
+  const tool = toolOfDockId(id);
   const add = (label, fn, danger = false) => {
     const b = document.createElement('button');
     b.textContent = label;
@@ -282,6 +323,7 @@ export function dockMenu(e, id) {
   add('打开', () => {
     if (site) openUrl(site.url, { newTab: loadConfig().openSiteNewTab });
     else if (folder) window.app?.openFolder?.(folder.id);
+    else if (tool) openTool(tool.id);
     else {
       const action = {
         weather: 'openWeather', todo: 'openTodo', note: 'openNote',

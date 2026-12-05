@@ -9,13 +9,15 @@ import { initSettings, refreshSettingsUI } from './settings.js';
 import { initWallpaper } from './wallpaper.js';
 import { initWidgets, openTodo, openNote, openWeather, openFolders } from './widgets.js';
 import { initSiteEditor, initFolderModal, openSiteEditor, openFolder, closeFolder } from './folder.js';
-import { initContextMenu, openSiteMenu, openFolderMenu, openPageMenu, openWidgetMenu } from './contextmenu.js';
+import { initContextMenu, openSiteMenu, openFolderMenu, openPageMenu, openWidgetMenu, openToolMenu } from './contextmenu.js';
 import { initDialogs, confirmAction, askText } from './dialog.js';
 import { initDrag } from './drag.js';
 import { initDock, pinToDock, unpinFromDock, dockMenu } from './dock.js';
 import { openHistory, openBookmarks, initBrowserData } from './browserdata.js';
 import { openLibrary } from './wallpaper.js';
 import { toast, toastAction, hasDesktop } from './utils.js';
+import { openTool, refreshToolAvailability } from './tools.js';
+import { initWorkspaceSwitcher, activeWorkspace, switchWorkspace } from './workspaces.js';
 
 /* 首次运行：数据与联网说明（商业化发布所需的披露，同时也是一次性告知） */
 function showPrivacyNotice() {
@@ -86,6 +88,7 @@ async function boot() {
   initBrowserData();
   initPanel();
   initDock();
+  initWorkspaceSwitcher();
   initSettings();
   initWallpaper();
 
@@ -172,6 +175,7 @@ async function boot() {
     openFolderMenu,
     openPageMenu,
     openWidgetMenu,
+    openToolMenu,
     openTodo,
     openNote,
     openWeather,
@@ -192,6 +196,10 @@ async function boot() {
     openDockMenu: dockMenu,
     refreshSettings: refreshSettingsUI,
     renderAll,
+    openTool,
+    openWhiteboard: () => openTool('whiteboard'),
+    activeWorkspace,
+    switchWorkspace,
     pageId: () => getCurrentPage()?.id,
   };
 

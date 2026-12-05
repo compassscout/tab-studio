@@ -39,9 +39,9 @@ export const LAYOUTS = [
 ];
 
 export const DEFAULT_CONFIG = {
-  /* 壁纸 */
-  wallMask: 40,
-  wallBlur: 0,
+  /* 壁纸（默认：落日群山 + 66% 遮罩 + 8px 模糊，字和图标都看得清） */
+  wallMask: 66,
+  wallBlur: 8,
   wallAuto: false,
   wallInterval: '1h',
   wallFavoriteOnly: false,
@@ -65,11 +65,11 @@ export const DEFAULT_CONFIG = {
   dockIds: null,
   /* 布局 */
   layoutId: '3x6',
-  /* 图标 */
-  iconRadius: 50,
+  /* 图标（默认：10% 圆角偏方形、整体上移 12px，视觉重心更稳） */
+  iconRadius: 10,
   iconOpacity: 1,
   iconScale: 1,
-  gridOffset: 0,
+  gridOffset: 12,
   hideIconName: false,
   iconShadow: false,
   startAnimation: false,
@@ -94,6 +94,17 @@ export const DEFAULT_CONFIG = {
   animType: 'default',
   minimal: false,
   network: true,
+  /* 文件夹视图：grid 图标 / list 列表 / group 分栏（仅影响打开文件夹时的展示，不改数据） */
+  folderView: 'grid',
+  /* 智能整理（可选 AI）：留空则只用内置规则，不联网 */
+  aiEnabled: false,
+  aiBaseUrl: '',
+  aiApiKey: '',
+  aiModel: '',
+  /* 工作台：当前激活项 / 自定义列表 / 各工作台自己的 Dock 编排 */
+  activeWorkspace: 'default',
+  workspaceCustom: [],
+  workspaceDocks: {},
 };
 
 let cache = null;
@@ -148,6 +159,15 @@ export function saveMeta(patch) {
 
 export function currentLayout(cfg = loadConfig()) {
   return LAYOUTS.find((l) => l.id === cfg.layoutId) || LAYOUTS[LAYOUTS.length - 1];
+}
+
+/** Dock 改动时，顺手记到当前工作台的编排里（切换工作台后才能各自保持原样） */
+export function rememberWorkspaceDock(ids) {
+  const cfg = loadConfig();
+  const map = { ...(cfg.workspaceDocks || {}) };
+  map[cfg.activeWorkspace || 'default'] = Array.isArray(ids) ? ids.slice() : [];
+  saveConfig({ workspaceDocks: map }, { silent: true });
+  return map;
 }
 
 /** 配置 → CSS 变量 / body 类 / 直接控制少量 DOM */

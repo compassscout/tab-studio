@@ -6,6 +6,7 @@ import {
 import { loadConfig, loadMeta } from './config.js';
 import { paintIcon, paintMiniIcon } from './favicon.js';
 import { escapeHtml, firstChar, toast, openUrl, debounce } from './utils.js';
+import { getTool } from './tools.js';
 
 const WIDGETS = [
   { key: 'weather', label: '天气', icon: 'i-weather', cls: 'widget-weather' },
@@ -96,14 +97,26 @@ function folderCell(folder) {
   const el = makeCell('folder', folder.id);
   const icon = document.createElement('span');
   icon.className = 'icon folder-icon';
-  const members = folder.iconIds.map(getSite).filter(Boolean).slice(0, 9);
-  if (members.length === 0) {
+  /* 文件夹里可能装着站点，也可能装着系统小组件，两种都要画进九宫格预览 */
+  const memberIds = folder.iconIds.slice(0, 9);
+  if (memberIds.length === 0) {
     icon.innerHTML = '<svg class="folder-empty-ico"><use href="#i-folder"/></svg>';
   } else {
-    members.forEach((site) => {
+    memberIds.forEach((id) => {
       const mini = document.createElement('span');
       mini.className = 'folder-mini';
-      paintMiniIcon(mini, site);
+      const widget = WIDGETS.find((w) => 'widget-' + w.key === id);
+      const tool = !widget && id.startsWith('tool-') ? getTool(id.slice(5)) : null;
+      if (widget) {
+        mini.classList.add('widget-mini');
+        mini.innerHTML = `<svg><use href="#${widget.icon}"/></svg>`;
+      } else if (tool) {
+        mini.classList.add('widget-mini');
+        mini.innerHTML = `<svg><use href="#${tool.icon}"/></svg>`;
+      } else {
+        const site = getSite(id);
+        if (site) paintMiniIcon(mini, site);
+      }
       icon.appendChild(mini);
     });
   }

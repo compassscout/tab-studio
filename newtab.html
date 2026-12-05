@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="app-version" content="2.2.1">
+  <meta name="app-version" content="2.2.2">
   <title>TAB STUDIO</title>
   <link rel="stylesheet" href="css/variables.css">
   <link rel="stylesheet" href="css/base.css">
@@ -34,6 +34,8 @@
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 11-2-4.9M19 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 12h16M12 4c2.2 2.4 3.2 5.1 3.2 8S14.2 17.6 12 20c-2.2-2.4-3.2-5.1-3.2-8S9.8 6.4 12 4z" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
     <symbol id="i-picture" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.6" cy="9.6" r="1.5" fill="currentColor"/><path d="M4.2 17l4.6-4.5 3.3 3.2L15 12.6l4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-workbench" viewBox="0 0 24 24"><rect x="3.5" y="4" width="7.5" height="7.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="4" width="7.5" height="7.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="13.5" width="7.5" height="7.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13" y="13.5" width="7.5" height="7.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
 
   <!-- 壁纸层 -->
@@ -43,6 +45,11 @@
 
   <div id="app">
     <header id="topbar">
+      <button id="ws-btn" class="ws-btn" title="切换工作台" aria-haspopup="menu">
+        <svg class="ws-ico"><use href="#i-workbench"/></svg>
+        <span id="ws-name">通用</span>
+        <svg class="ws-caret"><use href="#i-arrow-down"/></svg>
+      </button>
       <button id="menu-btn" class="round-btn ghost" title="菜单" aria-label="菜单"><svg><use href="#i-menu"/></svg></button>
     </header>
 
@@ -171,6 +178,21 @@
         </div>
 
         <div class="card">
+          <div class="card-title">智能整理</div>
+          <p class="card-desc">把还没分组的站点按主题自动归到文件夹。默认用内置规则，离线、不花钱；也可以在设置里填 AI 接口，让模型判断长尾站点。</p>
+          <div class="btn-row">
+            <button id="smart-organize-btn" class="btn primary">整理散放站点</button>
+            <button id="smart-ai-btn" class="btn ghost">用 AI 整理</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">本机工具</div>
+          <p class="card-desc">跟着 TAB STUDIO 一起打包的本地工具，离线可用，数据只留在本机。</p>
+          <div id="tool-list" class="tool-list"></div>
+        </div>
+
+        <div class="card">
           <div class="card-title">备份与恢复</div>
           <p class="card-desc">导出为 <code>.infinity</code> 文件，可在另一台电脑导入恢复站点、文件夹、分页、壁纸与设置。</p>
           <div class="btn-row">
@@ -252,11 +274,20 @@
     <div class="modal-head">
       <h3 id="folder-title">文件夹</h3>
       <div class="head-actions">
+        <div class="seg folder-view" id="folder-view">
+          <button data-view="grid" title="图标视图">图标</button>
+          <button data-view="list" title="列表视图">列表</button>
+          <button data-view="group" title="分栏视图">分栏</button>
+        </div>
         <button id="folder-edit" class="btn small ghost">编辑</button>
         <button class="icon-btn" data-close="folder-modal"><svg><use href="#i-close"/></svg></button>
       </div>
     </div>
+    <div class="folder-toolbar hidden" id="folder-toolbar">
+      <span class="hint">点最右侧「＋」新建栏目；双击栏目名可改名，点三角可折叠；把图标拖进栏目即可分类</span>
+    </div>
     <div id="folder-grid" class="folder-grid"></div>
+    <div id="folder-groups" class="folder-groups hidden"></div>
     <div id="folder-empty" class="empty-tip hidden">文件夹是空的。把站点拖到文件夹卡片上即可收纳。</div>
     <div class="modal-foot folder-foot">
       <button id="folder-add" class="btn ghost"><svg class="btn-ico"><use href="#i-plus"/></svg>添加站点</button>

@@ -272,7 +272,8 @@ export function initWallpaper() {
     const meta = loadMeta();
     const saved = getWallpaper(meta.wallpaperId);
     const list = getState().wallpapers;
-    const wp = saved || list[Math.floor(Math.random() * list.length)];
+    /* 首次启动固定用「落日群山」，老用户仍是自己选的那张 */
+    const wp = saved || getWallpaper('builtin-06') || list[0];
     if (wp) applyWallpaper(wp, { instant: true });
     refreshWindmill();
 

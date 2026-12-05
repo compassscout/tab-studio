@@ -21,6 +21,8 @@
 
 /* ---------- 文件夹 ---------- */
 .folder-modal { width: min(760px, 92vw); height: auto; min-height: 380px; max-height: 84vh; }
+/* 分栏视图：给栏目留出横向空间，并固定高度让各栏等高 */
+.folder-modal.split { width: min(980px, 94vw); height: min(660px, 84vh); }
 .folder-foot { justify-content: flex-start; gap: 6px; padding-top: 8px; }
 .folder-foot #folder-delete { margin-left: auto; }
 .folder-grid {
@@ -44,6 +46,117 @@
 }
 .folder-grid.edit-mode .cell:hover .icon { transform: none; }
 .folder-modal .empty-tip { flex: 1; display: grid; place-items: center; }
+.folder-view { flex: 0 0 auto; }
+.folder-view button { padding: 0 10px; }
+.folder-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 20px 8px;
+}
+.folder-toolbar .hint { font-size: 12px; color: #8b93a1; }
+
+/* 列表视图 */
+.folder-grid.list-view {
+  display: block; padding: 4px 20px 12px;
+  --icon-size: 28px;
+}
+.folder-grid.list-view .list-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 10px; margin-bottom: 4px;
+  border-radius: 10px;
+  background: rgba(120, 130, 150, 0.07);
+  cursor: pointer;
+}
+.folder-grid.list-view .list-row:hover { background: rgba(120, 130, 150, 0.16); }
+.folder-grid.list-view .list-row.dragging { opacity: 0.45; }
+.folder-grid.list-view .list-row .icon { width: 28px; height: 28px; border-radius: 7px; flex: 0 0 auto; }
+.folder-grid.list-view .list-row .icon img { border-radius: 7px; }
+.folder-grid.list-view .list-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.folder-grid.list-view .list-text b {
+  font-size: 13px; font-weight: 500; color: var(--c-text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.folder-grid.list-view .list-text span {
+  font-size: 11px; color: #8b93a1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* 分栏视图 */
+.folder-groups {
+  flex: 1; min-height: 0; overflow: auto;
+  display: flex; align-items: stretch; gap: 10px;
+  padding: 2px 20px 14px;
+}
+.folder-groups.hidden, .folder-grid.hidden { display: none; }
+.group-empty-tip { font-size: 12px; color: #8b93a1; padding: 10px 2px; }
+.folder-column {
+  /* 有地方就均分，地方不够就缩到 206px 后横向滚动 */
+  flex: 1 1 206px; min-width: 206px; max-width: 340px;
+  display: flex; flex-direction: column;
+  background: rgba(120, 130, 150, 0.075);
+  border: 1px solid rgba(120, 130, 150, 0.15);
+  border-radius: 14px;
+  padding: 9px 11px 11px;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
+}
+.folder-column.rest { background: rgba(120, 130, 150, 0.03); border-style: dashed; }
+.folder-column.drop-active { border-color: var(--c-accent, #4c8bf5); background: rgba(76, 139, 245, 0.12); }
+.folder-column.collapsed { flex: 0 0 138px; min-width: 138px; max-width: 138px; padding-bottom: 9px; }
+.folder-column-head {
+  display: flex; align-items: center; gap: 5px;
+  min-height: 26px; flex: 0 0 auto;
+}
+.folder-column-head .group-toggle {
+  width: 18px; height: 18px; flex: 0 0 auto;
+  font-size: 11px; color: #8b93a1; border-radius: 5px;
+}
+.folder-column-head .group-toggle:hover { background: rgba(120, 130, 150, 0.2); }
+.folder-column-head .group-name {
+  flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: var(--c-text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text;
+}
+.folder-column-head .group-count { font-size: 11px; color: #8b93a1; font-variant-numeric: tabular-nums; }
+.folder-column-head .group-del {
+  width: 18px; height: 18px; border-radius: 5px;
+  font-size: 13px; color: #8b93a1;
+}
+.folder-column-head .group-del:hover { color: var(--c-danger); background: rgba(220, 60, 60, 0.12); }
+.folder-column.collapsed .folder-column-grid { display: none; }
+.folder-column-grid {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 10px 6px; margin-top: 8px;
+  align-content: start;
+  padding-right: 2px;
+}
+.folder-column-grid .cell {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  cursor: pointer;
+}
+.folder-column-grid .cell .icon { width: 40px; height: 40px; border-radius: 10px; }
+.folder-column-grid .cell .icon img { border-radius: 10px; }
+.folder-column-grid .cell .label {
+  font-size: 11px; color: var(--c-text-secondary); text-align: center;
+  max-width: 72px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.folder-column-grid .cell.dragging { opacity: 0.4; }
+/* 空栏目：占位区做得像"投放口"，而不是一行小字 */
+.group-drop-hint {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 92px; padding: 8px;
+  border: 1px dashed rgba(120, 130, 150, 0.32); border-radius: 10px;
+  font-size: 11.5px; color: #a2a9b5; text-align: center;
+}
+/* 末尾「新建栏目」栏位 */
+.folder-column.add-column {
+  flex: 0 0 116px; min-width: 116px; max-width: 116px;
+  align-items: center; justify-content: center; gap: 8px;
+  border-style: dashed; background: transparent;
+  color: #98a0ad; font-size: 12px; cursor: pointer;
+}
+.folder-column.add-column:hover { background: rgba(120, 130, 150, 0.08); color: var(--c-text); }
+.folder-column.add-column .add-plus { font-size: 20px; line-height: 1; }
+
 
 /* ---------- 壁纸库 ---------- */
 .wallpaper-modal { width: min(980px, 92vw); height: min(700px, 88vh); }
