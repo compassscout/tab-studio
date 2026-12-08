@@ -17,7 +17,7 @@
 |---|---|---|---|
 | **网页版** | 不想装任何东西、临时用、换电脑用 | 在线直接打开：[tab-studio.pages.dev/newtab.html](https://tab-studio.pages.dev/newtab.html)<br>离线包：[tab-studio-web-v2.5.0.zip](https://github.com/compassscout/tab-studio/releases/download/v2.5.0/tab-studio-web-v2.5.0.zip)（解压后需用本地 HTTP 服务打开，见包内 `网页版说明.txt`） | 数据存在浏览器 IndexedDB；读不到浏览器历史/书签 |
 | **扩展版**（日常主力） | 想让它当 Chrome/Edge 的新标签页 | **Edge 商店一键安装：[TAB STUDIO — Microsoft Edge 加载项](https://microsoftedge.microsoft.com/addons/detail/tab-studio/jljjjpcgkhdejiijhcmlpeiodkbiepim)**（商店条目 ID `jljjjpcgkhdejiijhcmlpeiodkbiepim`）<br>Chrome / 手动安装：[tab-studio-extension-v2.5.0.zip](https://github.com/compassscout/tab-studio/releases/download/v2.5.0/tab-studio-extension-v2.5.0.zip) → 解压 → 加载已解压的扩展程序 | 可直接读浏览器历史/书签（可选授权）；新开标签页即生效。<br>商店版本随审核节奏走，**通常落后于本仓库最新版**；想立刻用最新版请走 zip |
-| **桌面版**（Windows） | 想要独立窗口的 exe、不依赖浏览器扩展 | 全部 exe 在 [Releases](https://github.com/compassscout/tab-studio/releases)（仓库里最新构建是 **v2.2.1** 的安装版 / 免安装版） | 独立窗口、源码可改、`Ctrl+R` 生效；想用最新界面，直接运行仓库里的 `启动.bat`（Electron 外壳 + 当前源码） |
+| **桌面版**（Windows） | 想要独立窗口的 exe、不依赖浏览器扩展 | 全部 exe 在 [Releases](https://github.com/compassscout/tab-studio/releases)（最新构建是 **v2.5.0** 的安装版 / 免安装版） | 独立窗口、源码可改、`Ctrl+R` 生效；想用最新界面，直接运行仓库里的 `启动.bat`（Electron 外壳 + 当前源码） |
 
 > **扩展版安装三步**：下载 `tab-studio-extension-v2.5.0.zip` → 解压出 `tab-studio-extension-v2.5.0` 文件夹 → 打开 `chrome://extensions`，开启「开发者模式」，点「加载已解压的扩展程序」，选择该文件夹。
 > Chrome 不允许把 zip 直接拖进扩展页安装，这是浏览器限制。
