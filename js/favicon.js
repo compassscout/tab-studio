@@ -1,7 +1,16 @@
-/* favicon.js — 站点图标：自定义 → 本地内置库 → 本地缓存 → 在线兜底 → Chrome 缓存 → 首字色块 */
+/* favicon.js — 图标渲染：五级降级 + 单色模板着色 + 底板策略
+ *
+ * 降级链：用户上传 → 真实 favicon（本地库 / 缓存 / 在线 / Chrome）→ 品牌单色 → 概念图形 → 首字
+ *
+ * 单色那两级不用 <img>，而是 CSS mask：把 SVG 当「镂空模板」，只取 alpha 通道，
+ * 底下垫什么颜色就是什么颜色。所以不需要「黑白两套文件」，一套能变任意色；
+ * 颜色全部落在 CSS 变量上（--ink-on-light / --ink-on-dark），换主题只改变量。
+ */
 import { hasChrome, firstChar, hostNameOf } from './utils.js';
 import { loadConfig } from './config.js';
 import { db, ICON_STORE } from './db.js';
+import { themeOf, pickInk, tintColor, TINT_BASE, slotOfCategory } from './theme.js';
+import { planIcon, fallbackIcon, categoryOf } from './iconlib.js';
 
 const CACHE_TTL = 30 * 24 * 60 * 60 * 1000; /* 图标缓存 30 天 */
 const SECOND_LEVEL = ['co.uk', 'com.cn', 'org.cn', 'net.cn', 'gov.cn', 'com.au', 'co.jp', 'com.hk', 'com.tw'];
@@ -62,6 +71,99 @@ function assetUrl(path) {
   }
   return path;
 }
+
+/* ---------------- 底板与墨色 ---------------- */
+
+/** 底板策略：站点覆盖 > 主题 > 兜底 */
+function plateOf(site, theme) {
+  let plate = site.plate || theme.plate;
+  /* 用户上传的图通常自带白底，浮在壁纸上会糊成一块，强制给底色 */
+  if (site.iconType === 'upload') plate = 'brand';
+  /* 白底：真实图标本身有颜色，底板越中性越不抢；品牌色留给「分类色」档 */
+  if (plate === 'brand') return { kind: 'brand', color: '#ffffff' };
+  if (plate === 'tint') {
+    const slot = theme.tint === false ? 'slate' : slotOfCategory(categoryOf(site));
+    return { kind: 'tint', slot, color: tintColor(slot) };
+  }
+  if (plate === 'flat') return { kind: 'flat', color: theme.plateColor };
+  return { kind: 'none', color: 'transparent' };
+}
+
+/**
+ * 墨色：主题固定色优先；否则按底板算对比度（≥3:1）。
+ * 返回值里的 cls 决定走 CSS 变量还是 inline 固定色——
+ * 走变量时换主题只改变量，走 inline 的只有「纯黑/纯白」这种极端补救。
+ */
+function inkFor(theme, plate) {
+  const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+
+  if (theme.ink !== 'auto') {
+    if (same(theme.ink, theme.onDark)) return { cls: 'ink-dark', color: theme.onDark };
+    if (same(theme.ink, theme.onLight)) return { cls: 'ink-light', color: theme.onLight };
+    return { cls: 'ink-fixed', color: theme.ink };
+  }
+  /* 无底板时底下是壁纸，判不准，统一用浅色 + 阴影（墨线主题的观感） */
+  if (plate.kind === 'none') return { cls: 'ink-dark', color: theme.onDark };
+
+  const best = pickInk(plate.color, theme.onLight, theme.onDark);
+  if (same(best, theme.onDark)) return { cls: 'ink-dark', color: theme.onDark };
+  if (same(best, theme.onLight)) return { cls: 'ink-light', color: theme.onLight };
+  return { cls: 'ink-fixed', color: best };
+}
+
+function resetIconState(container) {
+  container.innerHTML = '';
+  container.style.backgroundImage = 'none';
+  container.classList.remove('plate-brand', 'plate-tint', 'plate-flat', 'plate-none');
+  container.classList.remove('ink-light', 'ink-dark', 'ink-fixed');
+  for (const slot of Object.keys(TINT_BASE)) container.classList.remove(`tint-${slot}`);
+  container.style.removeProperty('--local-ink');
+}
+
+function applyPlate(container, site, theme) {
+  const plate = plateOf(site, theme);
+  container.classList.add(`plate-${plate.kind}`);
+  if (plate.kind === 'brand') {
+    container.style.background = plate.color;
+  } else if (plate.kind === 'tint') {
+    container.style.background = '';
+    container.classList.add(`tint-${plate.slot}`);
+  } else if (plate.kind === 'flat') {
+    container.style.background = '';
+  } else {
+    container.style.background = 'transparent';
+  }
+  return plate;
+}
+
+function drawMask(container, src) {
+  const span = document.createElement('span');
+  span.className = 'icon-mask';
+  const url = `url("${String(src).replace(/"/g, '%22')}")`;
+  span.style.webkitMaskImage = url;
+  span.style.maskImage = url;
+  container.appendChild(span);
+}
+
+function drawLetter(container, site) {
+  const letter = document.createElement('span');
+  letter.className = 'letter';
+  letter.textContent = firstChar(site.name);
+  container.appendChild(letter);
+}
+
+/** 统一入口：先算底板/墨色，再按 plan 画 */
+function prepare(container, site) {
+  resetIconState(container);
+  const theme = themeOf(loadConfig());
+  const plate = applyPlate(container, site, theme);
+  const ink = inkFor(theme, plate);
+  container.classList.add(ink.cls);
+  if (ink.cls === 'ink-fixed') container.style.setProperty('--local-ink', ink.color);
+  return { theme, plate, ink };
+}
+
+/* ---------------- 真实图标解析链 ---------------- */
 
 /** 内置图标索引：icons/sites/index.json（域名 → svg 文件名） */
 function siteIndex() {
@@ -206,7 +308,7 @@ const withTimeout = (promise, ms) => Promise.race([
  * 文件夹九宫格等小图标场景用：与 paintIcon 共用解析缓存 memo，
  * 主网格解析过的站点这里直接命中，不再发请求。
  */
-export async function resolveIcon(site, size = 64) {
+export async function resolveRealIcon(site, size = 64) {
   if (site.iconType === 'upload' && site.iconValue) {
     return { src: site.iconValue, brand: site.color || '' };
   }
@@ -238,49 +340,65 @@ export async function resolveIcon(site, size = 64) {
   return null;
 }
 
+/* ---------------- 对外：小图标（文件夹九宫格 / Dock） ---------------- */
+
 /**
- * 小尺寸场景（文件夹 / Dock 的迷你九宫格）：
- * 先用首字色块占位，解析出真实图标后换上，与主网格共用解析缓存。
+ * 小尺寸场景：单色模板同步出图（不闪），彩色图标先用首字占位、
+ * 解析出真实图标后换上；两者失败都落到fallback（品牌单色 → 概念 → 首字）。
  */
 export function paintMiniIcon(container, site) {
-  container.style.backgroundImage = 'none';
-  container.style.background = site.color || '#eef0f4';
-  const showLetter = () => { container.textContent = firstChar(site.name); };
+  const { theme } = prepare(container, site);
+  const plan = planIcon(site, theme);
+
+  if (plan.kind === 'mask') { drawMask(container, plan.src); return; }
+  if (plan.kind === 'letter') { drawLetter(container, site); return; }
+
+  const fb = () => {
+    if (!container.isConnected) return;
+    const alt = fallbackIcon(site, theme);
+    container.innerHTML = '';
+    if (alt.kind === 'mask') drawMask(container, alt.src);
+    else drawLetter(container, site);
+  };
+
   if (site.iconType === 'upload' && site.iconValue) {
     container.style.backgroundImage = `url("${site.iconValue.replace(/"/g, '%22')}")`;
     container.style.backgroundSize = 'cover';
     container.style.backgroundPosition = 'center';
     return;
   }
-  if (site.iconType === 'color') { showLetter(); return; }
-  showLetter();
-  resolveIcon(site, 64).then((res) => {
+
+  drawLetter(container, site);
+  resolveRealIcon(site, 64).then((res) => {
     if (!res || !res.src || !container.isConnected) return;
     const img = document.createElement('img');
     img.alt = '';
     img.decoding = 'async';
     img.draggable = false;
     img.referrerPolicy = 'no-referrer';
-    img.addEventListener('error', () => {
-      img.remove();
-      container.style.background = site.color || '#eef0f4';
-      showLetter();
+    img.addEventListener('error', fb, { once: true });
+    img.addEventListener('load', () => {
+      if (!img.naturalWidth || img.naturalWidth < 8) { img.remove(); fb(); return; }
+      const letter = container.querySelector('.letter');
+      if (letter) letter.remove();
+      if (!container.contains(img)) container.appendChild(img);
     }, { once: true });
-    img.src = res.src;
-    container.textContent = '';
-    container.style.background = res.brand || '#ffffff';
     container.appendChild(img);
-  });
+    img.src = res.src;
+  }).catch(fb);
 }
+
+/* ---------------- 对外：主图标 ---------------- */
 
 /** 在容器里绘制图标（不返回 HTML，全部走 DOM，避免注入） */
 export function paintIcon(container, site, { size = 64 } = {}) {
-  container.innerHTML = '';
-  container.style.backgroundImage = 'none';
-  const color = site.color || '#4c8bf5';
+  const { theme } = prepare(container, site);
+  const plan = planIcon(site, theme);
+
+  if (plan.kind === 'mask') { drawMask(container, plan.src); return; }
+  if (plan.kind === 'letter') { drawLetter(container, site); return; }
 
   if (site.iconType === 'upload' && site.iconValue) {
-    container.style.background = color;
     container.style.backgroundImage = `url("${site.iconValue.replace(/"/g, '%22')}")`;
     container.style.backgroundSize = 'cover';
     container.style.backgroundPosition = 'center';
@@ -291,28 +409,21 @@ export function paintIcon(container, site, { size = 64 } = {}) {
   container.dataset.iconToken = token;
   const alive = () => container.dataset.iconToken === token;
 
-  const showLetter = () => {
+  const showFallback = () => {
     if (!alive()) return;
-    container.style.background = color;
-    container.style.color = '#fff';
-    if (!container.querySelector('.letter')) {
-      const letter = document.createElement('span');
-      letter.className = 'letter';
-      letter.textContent = firstChar(site.name);
-      container.appendChild(letter);
-    }
+    container.innerHTML = '';
+    const alt = fallbackIcon(site, theme);
+    if (alt.kind === 'mask') drawMask(container, alt.src);
+    else drawLetter(container, site);
   };
-
-  if (site.iconType === 'color') { showLetter(); return; }
 
   (async () => {
     const host = hostNameOf(site.url).split(':')[0];
     const memoKey = host ? `${host}|${size}` : '';
 
-    /* 已解析过的站点：同步出图，切页时不会再出现“先空白后闪现” */
+    /* 已解析过的站点：同步出图，切页时不会再出现「先空白后闪现」 */
     const known = memoKey ? resolvedMemo.get(memoKey) : null;
     if (known) {
-      container.style.background = known.brand || '#ffffff';
       const hit = document.createElement('img');
       hit.className = 'favicon';
       hit.alt = '';
@@ -323,7 +434,7 @@ export function paintIcon(container, site, { size = 64 } = {}) {
       hit.addEventListener('error', () => {
         resolvedMemo.delete(memoKey);
         hit.remove();
-        showLetter();
+        showFallback();
       }, { once: true });
       hit.src = known.src;
       container.appendChild(hit);
@@ -333,9 +444,8 @@ export function paintIcon(container, site, { size = 64 } = {}) {
     const { sources, brand } = await buildSources(site, size);
 
     if (!alive()) return;
-    if (!sources.length) { showLetter(); return; }
+    if (!sources.length) { showFallback(); return; }
 
-    container.style.background = brand || '#ffffff';
     let index = 0;
     const img = document.createElement('img');
     img.className = 'favicon';
@@ -343,7 +453,6 @@ export function paintIcon(container, site, { size = 64 } = {}) {
     img.decoding = 'async';
     img.draggable = false;
     img.referrerPolicy = 'no-referrer';
-    if (brand && hexLum(brand) < 0.55) img.classList.add('mono');
     container.appendChild(img);
 
     /* 并发名额只释放一次：之前的实现里，超时先放弃的图标在排队轮到自己时
@@ -363,7 +472,7 @@ export function paintIcon(container, site, { size = 64 } = {}) {
     const giveUp = () => {
       release();
       img.remove();
-      showLetter();
+      showFallback();
     };
 
     const next = () => {
@@ -376,7 +485,8 @@ export function paintIcon(container, site, { size = 64 } = {}) {
     img.addEventListener('load', () => {
       if (released) return;
       if (!alive()) { release(); return; }
-      if (!img.naturalWidth) { next(); return; }
+      /* 有些站点会回 1x1 占位图：naturalWidth > 0 但其实没有内容，必须当失败 */
+      if (!img.naturalWidth || img.naturalWidth < 8) { next(); return; }
       release();
       const used = sources[index];
       if (used) {

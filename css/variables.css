@@ -28,7 +28,9 @@
   --c-default-body: #202631;
 
   /* 尺寸 */
-  --panel-width: 420px;
+  /* 侧滑面板：420px 在 1440p 上占近三成、快捷页留白过多；
+     收窄到 360px，小屏不低于 320px 以免表单被挤压 */
+  --panel-width: clamp(320px, 26vw, 360px);
   --topbar-h: 64px;
   --page-pad: 28px;
   --radius-xs: 6px;

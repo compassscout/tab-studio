@@ -161,3 +161,17 @@ body.minimal-mode #settings-root::before {
 .engine-item-text b { font-size: 12.5px; font-weight: 500; color: var(--c-text); }
 .engine-item-text span { font-size: 10.5px; color: var(--c-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .engine-empty { font-size: 11.5px; color: var(--c-text-muted); padding: 6px 2px; line-height: 1.6; }
+
+/* 块状行：chips 类控件整行铺开（并排会把 5 个选项挤成三行） */
+.srow.block {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 9px 0;
+}
+.srow.block .slabel { flex: 0 0 auto; }
+.srow.block .scontrol { flex: 1 1 auto; }
+.srow.block .scontrol .opt-chips { max-width: none; justify-content: flex-start; }
+.srow.block .scontrol .ink-picker { width: 40px; height: 28px; }
+.srow.block .hint { display: block; margin-top: 3px; line-height: 1.35; }
+.srow.block .opt-chip { padding: 4px 8px; }

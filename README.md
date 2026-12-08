@@ -6,8 +6,8 @@
 > 落地页 / 下载页：[https://tab-studio.pages.dev/](https://tab-studio.pages.dev/) ｜ 浏览器直接打开即可使用，不需要安装扩展。
 
 > Infinity 风格的新标签页扩展（Chrome Manifest V3），本地优先、无账号、无构建步骤。
-> 当前版本 **v2.2.2**：右侧滑出面板 + 3×6 大圆图标 + 真实网站图标 + 高清壁纸库 + macOS 风格底部 Dock。
-> 最新已支持：**分页纯圆点循环翻页（对标 Infinity）**、**网页版浏览器直开即用**（无需安装扩展）、**Windows 桌面版（Electron）**。
+> 当前版本 **v2.5.0**：右侧滑出面板 + 3×6 大圆图标 + **可换色的图标系统（三套图标库 × 四档底板 × 三套主题）** + 高清壁纸库 + macOS 风格底部 Dock + 可变形文件夹外框 + 按工作台定制的三页默认桌面。
+> 最新已支持：**图标一键换风格（原生 / 墨线 / 色块）**、**文件夹里的图标可以拖出来**、**网页版浏览器直开即用**、**Windows 桌面版（Electron）**。
 
 ## ⬇️ 三个版本，按需要挑一个
 
@@ -15,14 +15,14 @@
 
 | 版本 | 适合什么场景 | 下载 / 打开 | 说明 |
 |---|---|---|---|
-| **网页版** | 不想装任何东西、临时用、换电脑用 | 在线直接打开：[tab-studio.pages.dev/newtab.html](https://tab-studio.pages.dev/newtab.html)<br>离线包：[tab-studio-web-v2.2.0.zip](https://tab-studio.pages.dev/assets/tab-studio-web-v2.2.0.zip)（解压后需用本地 HTTP 服务打开，见包内 `网页版说明.txt`） | 数据存在浏览器 IndexedDB；读不到浏览器历史/书签 |
-| **扩展版**（日常主力） | 想让它当 Chrome/Edge 的新标签页 | **Edge 商店一键安装：[TAB STUDIO — Microsoft Edge 加载项](https://microsoftedge.microsoft.com/addons/detail/tab-studio/jljjjpcgkhdejiijhcmlpeiodkbiepim)**（商店条目 ID `jljjjpcgkhdejiijhcmlpeiodkbiepim`）<br>Chrome / 手动安装：[tab-studio-extension-v2.2.0.zip](https://tab-studio.pages.dev/assets/tab-studio-extension-v2.2.0.zip) → 解压 → 加载已解压的扩展程序 | 可直接读浏览器历史/书签（可选授权）；新开标签页即生效。<br>注意：Edge 商店当前上架版本为 **2.1.0**，**v2.2.0 已提交审核**（审核通过后商店会自动更新）；想立刻用 2.2.0 请用下面的 zip |
-| **桌面版**（Windows） | 想要独立窗口的 exe、不依赖浏览器扩展 | [TAB-STUDIO-2.2.0-x64.exe（安装版）](https://github.com/compassscout/tab-studio/releases/download/v2.2.0/TAB-STUDIO-2.2.0-x64.exe)<br>[TAB-STUDIO-2.2.0-portable.exe（免安装）](https://github.com/compassscout/tab-studio/releases/download/v2.2.0/TAB-STUDIO-2.2.0-portable.exe) | 独立窗口、源码可改、`Ctrl+R` 生效；另有源码包可在仓库 `启动.bat` 直接跑 |
+| **网页版** | 不想装任何东西、临时用、换电脑用 | 在线直接打开：[tab-studio.pages.dev/newtab.html](https://tab-studio.pages.dev/newtab.html)<br>离线包：[tab-studio-web-v2.5.0.zip](https://github.com/compassscout/tab-studio/releases/download/v2.5.0/tab-studio-web-v2.5.0.zip)（解压后需用本地 HTTP 服务打开，见包内 `网页版说明.txt`） | 数据存在浏览器 IndexedDB；读不到浏览器历史/书签 |
+| **扩展版**（日常主力） | 想让它当 Chrome/Edge 的新标签页 | **Edge 商店一键安装：[TAB STUDIO — Microsoft Edge 加载项](https://microsoftedge.microsoft.com/addons/detail/tab-studio/jljjjpcgkhdejiijhcmlpeiodkbiepim)**（商店条目 ID `jljjjpcgkhdejiijhcmlpeiodkbiepim`）<br>Chrome / 手动安装：[tab-studio-extension-v2.5.0.zip](https://github.com/compassscout/tab-studio/releases/download/v2.5.0/tab-studio-extension-v2.5.0.zip) → 解压 → 加载已解压的扩展程序 | 可直接读浏览器历史/书签（可选授权）；新开标签页即生效。<br>商店版本随审核节奏走，**通常落后于本仓库最新版**；想立刻用最新版请走 zip |
+| **桌面版**（Windows） | 想要独立窗口的 exe、不依赖浏览器扩展 | 全部 exe 在 [Releases](https://github.com/compassscout/tab-studio/releases)（仓库里最新构建是 **v2.2.1** 的安装版 / 免安装版） | 独立窗口、源码可改、`Ctrl+R` 生效；想用最新界面，直接运行仓库里的 `启动.bat`（Electron 外壳 + 当前源码） |
 
-> **扩展版安装三步**：下载 `tab-studio-extension-v2.2.0.zip` → 解压出 `tab-studio-extension-v2.2.0` 文件夹 → 打开 `chrome://extensions`，开启「开发者模式」，点「加载已解压的扩展程序」，选择该文件夹。
+> **扩展版安装三步**：下载 `tab-studio-extension-v2.5.0.zip` → 解压出 `tab-studio-extension-v2.5.0` 文件夹 → 打开 `chrome://extensions`，开启「开发者模式」，点「加载已解压的扩展程序」，选择该文件夹。
 > Chrome 不允许把 zip 直接拖进扩展页安装，这是浏览器限制。
 >
-> **Edge 用户更省事**：直接在 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/tab-studio/jljjjpcgkhdejiijhcmlpeiodkbiepim) 点「获取」即可，不用开发者模式。商店版本随审核节奏走（当前 2.1.0，v2.2.0 审核中）。
+> **Edge 用户更省事**：直接在 [Microsoft Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/tab-studio/jljjjpcgkhdejiijhcmlpeiodkbiepim) 点「获取」即可，不用开发者模式。
 
 ## 其它入口
 
@@ -31,7 +31,7 @@
 | **Edge 商店安装页（Microsoft Edge 加载项）** | **https://microsoftedge.microsoft.com/addons/detail/tab-studio/jljjjpcgkhdejiijhcmlpeiodkbiepim** |
 | 在线落地页 / 截图 / 三个版本下载 | https://tab-studio.pages.dev/ |
 | 所有发布版本 | https://github.com/compassscout/tab-studio/releases |
-| 当前版本发布页 | https://github.com/compassscout/tab-studio/releases/tag/v2.2.0 |
+| 当前版本发布页 | https://github.com/compassscout/tab-studio/releases/tag/v2.5.0 |
 | 旧站点（GitHub Pages，保留） | https://compassscout.github.io/tab-studio/ |
 | 安装图文说明 | [安装说明.md](安装说明.md) |
 | 问题反馈 | https://github.com/compassscout/tab-studio/issues |
@@ -39,6 +39,61 @@
 ![首页](screenshots/v2-home.png)
 
 ![Dock](screenshots/v2-dock.png)
+
+## 2026-12-09 更新（v2.5.0）
+
+**图标系统重写：一套图形，任意颜色，三套主题一键换**
+
+以前图标只有一条路——彩色真实图标 + 品牌色圆底。想换风格只能改 `--icon-radius` 这类外观参数，
+颜色改不动，深色壁纸上一片彩色方块也压不住。这一版把「拿什么图形」和「怎么上色」彻底拆开：
+
+- **三套风格统一的图标库**：Lucide（细线）/ Tabler（实线）/ Phosphor（粗线），都是 2px 同网格，
+  全局只切一套、不混用（混用是界面变花的头号原因）。共 81 个概念 × 3 套 = 243 个图标，107KB。
+- **单色图标走 CSS mask 着色**：SVG 只取 alpha 通道，颜色由 `background-color` 决定 →
+  **一套文件能变任意颜色**，不需要黑白两套，换主题时也不用逐个改 `src`。
+- **对比度是算出来的，不是配出来的**：按 WCAG 公式算相对亮度，图形对底板要求 ≥ 3:1，
+  不达标自动把墨色推到纯黑/纯白。所以「背景随便改，图标永远看得清」。
+- **四档底板**：`品牌`（白底 + 彩色真实图标，默认）/ `分类色`（12 色槽调色板）/
+  `统一色` / `无底板`（就是你想要的「透明 PNG 效果」——透明背景上只有图形）。
+- **三套主题一键切**：`原生`（白底彩色）、`墨线`（无底板、图形直接浮在壁纸上）、
+  `色块`（分类色底 + 白墨）。切主题只改 CSS 变量，不重建 DOM，所以是秒切、不闪。
+- **单站覆盖**：右键任意图标 →「图标样式」，可以只给这一个站点换底板/颜色；
+  没手动改过的站点永远跟随主题，改主题不会把你调过的几个冲掉。
+- **五级降级链一条不少**：用户上传 → 真实 favicon → 品牌单色（Simple Icons，116 条）→
+  概念图形（名字里读得出用途才给）→ 首字。最后一级永远兜得住，不会出现空白方块。
+
+> 老数据零迁移：`formatVersion` 2 → 3，新字段缺省即继承主题；非法值在导入时直接丢弃。
+
+## 2026-12-09 更新（v2.4.1）
+
+**文件夹里的图标可以拖出来了**
+
+以前只有「拖进去」，「拖出来」只能右键移出——等于单向门。现在按住文件夹里的图标往外拖，
+弹窗会退成半透明、遮罩让路，桌面重新可落点：拖到空白处就落在这一页，拖到另一个文件夹就
+直接搬家，拖到图标上就建组；拖回框内仍然是排序。拖拽时顶部会提示当前状态。
+
+## 2026-12-09 更新（v2.4.0）
+
+**每个工作台自带三页默认桌面**
+
+「通用 / 创作者 / 开发者」第一次打开就按各自用途铺好三页：通用是常用 / 工作与效率 / 资讯与生活，
+创作者是创作台 / 素材与设计 / 后期与合规，开发者是日常开发 / 文档与效率 / 学习与资讯，
+一共 63 / 81 / 58 个图标，AI 助手、办公协作、素材版权这些成组的收进文件夹。
+
+老工作台只**补齐**不覆盖：按 URL 去重，已有站点一个不动，不足三页才补，补过一次就记住
+（`config.blueprintFilled`），删掉的默认图标不会自己长回来；想再补一次，工作台菜单里有
+「铺满默认三页」。
+
+## 2026-12-09 更新（v2.3.0）
+
+**文件夹外框可变形（对标 iOS 小组件 / 澎湃 OS 文件夹）**
+
+右键文件夹 → 菜单里的「外框形状」换成四个按真实比例画出来的小图：标准 1×1、横排 2×1、竖排 1×2、
+大卡片 2×2，点一下立即生效；也可以直接**长按卡片 460ms** 弹出同一条。1×1 的观感完全不变，
+放大的卡片名字进到卡片头部，预览格变多（9 / 12 / 10 / 16 个），放不下的用 `+N` 标出来。
+
+顺带把网格的容量口径从「条目数」改成「格数」：一个 2×2 占四个位置，本页塞不下时会直接说明
+原因而不是把图标顶到屏幕外面；换布局（3×6 → 2×5）按格数自动顺延到下一页。
 
 ## 2026-11-15 更新（v2.2.2）
 
@@ -142,7 +197,8 @@
 
 - **首页**：全屏摄影壁纸、居中搜索、3×6 大圆图标网格、分页圆点、彩色风车随机换壁纸
 - **macOS 风格 Dock**：把网格图标拖到底部固定，拖出/右键移除，Dock 内拖拽排序，悬停放大 + 名称标签
-- **真实网站图标**：在线图标源 → Chrome `_favicon` 本地缓存 → 首字色块，三级兜底
+- **真实网站图标**：五级降级——用户上传 → 真实 favicon → 品牌单色 → 概念图形 → 首字，永不空白
+- **图标配色**：三套图标库（Lucide / Tabler / Phosphor）× 四档底板（品牌白底 / 分类色 / 统一色 / 无底板）× 三套主题（原生 / 墨线 / 色块），mask 着色 + WCAG 自动对比度，另可逐站覆盖
 - **右侧面板**：添加 / 我的 / 设置三个 Tab，与原版 Infinity 同形态
 - **壁纸库**：12 张内置 1920×1080 壁纸、收藏、仅收藏随机、上传压缩、必应每日、下载、定时轮换
 - **小组件**：天气（Open-Meteo，可查城市）、待办（条目/勾选/角标/自动保存）、笔记（自动保存）、文件夹总览、设置

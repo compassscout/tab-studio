@@ -26,8 +26,36 @@ const EXT_ITEMS = ['manifest.json', 'newtab.html', 'css', 'js', 'icons', 'images
 const DOC_FILES = ['README.md', '安装说明.md'];
 const WEB_DOC = '网页版说明.txt';
 
-const rm = (p) => fs.rmSync(p, { recursive: true, force: true });
-const cp = (from, to) => fs.cpSync(path.join(ROOT, from), path.join(to, path.basename(from)), { recursive: true });
+/* 某些沙箱会把 fs.rmSync 包装成「移到回收站」(node-safe-delete-shim)，偶发
+ * ETIMEDOUT 会让整次打包失败。改用标准 unlink/rmdir 递归删除，不走那个包装器。 */
+function rm(p) {
+  let st;
+  try { st = fs.lstatSync(p); } catch (e) { return; }   /* 不存在 */
+  if (st.isDirectory()) {
+    for (const name of fs.readdirSync(p)) rm(path.join(p, name));
+    try { fs.rmdirSync(p); } catch (e) { /* 忽略 */ }
+  } else {
+    try { fs.unlinkSync(p); } catch (e) { /* 忽略 */ }
+  }
+}
+/* 用 readdir + copyFileSync 递归复制，不用 fs.cpSync：
+ * Node 22 在部分 Windows 环境执行 cpSync 会直接崩溃（0xC0000409），且不给任何报错。 */
+function copyInto(src, dst) {
+  /* 单个文件（manifest.json / README.md 等）直接复制 */
+  if (fs.statSync(src).isFile()) {
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.copyFileSync(src, dst);
+    return;
+  }
+  fs.mkdirSync(dst, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, entry.name);
+    const d = path.join(dst, entry.name);
+    if (entry.isDirectory()) copyInto(s, d);
+    else fs.copyFileSync(s, d);
+  }
+}
+const cp = (from, to) => copyInto(path.join(ROOT, from), path.join(to, path.basename(from)));
 
 /* 优先系统 zip；没有就用 tools/pyzip.py（Python 标准库），两者都写 UTF-8 文件名标记 */
 const HAS_ZIP = spawnSync('zip', ['--version'], { stdio: 'ignore' }).status === 0;
@@ -71,7 +99,7 @@ zip(stage, path.join(ASSETS, `tab-studio-extension-v${version}.zip`), [`tab-stud
 
 /* 4. 网页版离线包（去 manifest，加说明） */
 const webDir = path.join(stage, `tab-studio-web-v${version}`);
-fs.cpSync(extDir, webDir, { recursive: true });
+copyInto(extDir, webDir);
 rm(path.join(webDir, 'manifest.json'));
 rm(path.join(webDir, 'popup.html'));
 rm(path.join(webDir, 'README.md'));

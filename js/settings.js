@@ -1,11 +1,14 @@
 /* settings.js — 设置面板（动态构建 + 双向同步） */
 import { loadConfig, saveConfig, resetConfig, LAYOUTS } from './config.js';
+import { THEMES } from './theme.js';
+import { ICON_SETS, ICON_STYLES, PLATES } from './iconlib.js';
 import { renderAll } from './render.js';
 import { reflowPages, syncWidgetSlots } from './store.js';
 import { currentWallpaper, openLibrary, refreshThumb, startAutoRotate, stopAutoRotate } from './wallpaper.js';
 import { updateWallpaper } from './store.js';
 import { toast } from './utils.js';
 import { confirmAction, askText } from './dialog.js';
+import { ensureAiHostPermission } from './assistant.js';
 
 let root = null;
 let built = false;
@@ -126,6 +129,24 @@ function makeRange(key) {
   return { wrap, input, update };
 }
 
+
+/** 块状行：标签独占一行，控件铺满下一行。
+ * chips 这种可变宽度控件放在右侧会被挤成三行，读起来像断掉的句子。 */
+function rowBlock(label, control, hint = '') {
+  const r = el('div', 'srow block');
+  const left = el('span', 'slabel');
+  left.textContent = label;
+  if (hint) {
+    const h = el('span', 'hint');
+    h.textContent = hint;
+    left.appendChild(h);
+  }
+  const ctrl = el('span', 'scontrol');
+  ctrl.appendChild(control);
+  r.appendChild(left); r.appendChild(ctrl);
+  return r;
+}
+
 function badge(text) { return el('span', 'badge', text); }
 
 function build() {
@@ -187,6 +208,7 @@ function build() {
   {
     const body = group('view', '视图');
     body.appendChild(row('右下角随机壁纸按钮', makeSwitch('showWindmill')));
+    body.appendChild(row('左下角 STUDIO 助手按钮', makeSwitch('showAssistant'), '点开可下指令操作工作台'));
     body.appendChild(row('左右翻页按钮', makeSwitch('showPageArrows')));
     body.appendChild(row('显示内置小组件（天气 / 待办 / 笔记 / 文件夹 / 设置）', makeSwitch('showWidgets')));
   }
@@ -233,9 +255,125 @@ function build() {
     body.appendChild(grid);
   }
 
+
+/* ---------- 图标主题：主题卡 + 四组选项 ---------- */
+
+function optChips(options, current, onPick) {
+  const wrap = el('div', 'opt-chips');
+  const buttons = [];
+  const sync = (val) => buttons.forEach((b) => b.classList.toggle('active', b.dataset.val === String(val)));
+  Object.entries(options).forEach(([val, meta]) => {
+    const b = el('button', 'opt-chip');
+    b.type = 'button';
+    b.dataset.val = val;
+    b.textContent = meta.label;
+    if (meta.desc) b.title = meta.desc;
+    b.addEventListener('click', () => { onPick(val); sync(val); });
+    buttons.push(b);
+    wrap.appendChild(b);
+  });
+  sync(current);
+  return { wrap, sync };
+}
+
+/* 三张主题卡：每张画出「图标长什么样」，而不是只写名字——
+ * 主题是整体观感，光看「原生 / 墨线 / 色块」三个词判断不出差别。 */
+function themeCards(current, onPick) {
+  const wrap = el('div', 'theme-cards');
+  const shapes = {
+    native: { cls: 'dots', colors: ['#ff5d5d', '#2d6bfe', '#22b573'] },
+    ink: { cls: 'rings', colors: ['', '', ''] },
+    tile: { cls: 'tiles', colors: ['#3b6fe0', '#2b8080', '#9d7420'] },
+  };
+  const cards = [];
+  Object.entries(THEMES).forEach(([id, t]) => {
+    const card = el('button', 'theme-card');
+    card.type = 'button';
+    card.dataset.theme = id;
+    const pv = el('span', `tc-preview ${shapes[id].cls}`);
+    shapes[id].colors.forEach((c) => {
+      const i = document.createElement('i');
+      if (c) i.style.background = c;
+      pv.appendChild(i);
+    });
+    card.appendChild(pv);
+    card.appendChild(el('span', 'tc-name', t.label));
+    card.appendChild(el('span', 'tc-desc', t.desc));
+    card.addEventListener('click', () => {
+      const theme = THEMES[id];
+      saveConfig({ iconTheme: id, iconPlate: '', iconInk: theme.ink, iconSet: theme.set });
+      cards.forEach((c) => c.classList.toggle('active', c.dataset.theme === id));
+      if (onPick) onPick(id);
+    });
+    cards.push(card);
+    wrap.appendChild(card);
+  });
+  cards.forEach((c) => c.classList.toggle('active', c.dataset.theme === current));
+  return { wrap, sync: (id) => cards.forEach((c) => c.classList.toggle('active', c.dataset.theme === id)) };
+}
+
+function iconThemeSection() {
+  const box = el('div', 'icon-theme-box');
+  const cfg = loadConfig();
+
+  const style = optChips({ ...ICON_STYLES, '': { ...ICON_STYLES[''], label: '跟随主题' } }, cfg.iconStyle || '', (val) => {
+    saveConfig({ iconStyle: val });
+    renderAll();
+  });
+  const plate = optChips({ '': { label: '跟随' }, ...PLATES }, cfg.iconPlate || '', (val) => {
+    saveConfig({ iconPlate: val });
+    renderAll();
+  });
+  const ink = optChips({
+    auto: { label: '自动', desc: '按底板算对比度' },
+    '#1f232b': { label: '深色' },
+    '#ffffff': { label: '浅色' },
+  }, cfg.iconInk || 'auto', (val) => {
+    saveConfig({ iconInk: val });
+    renderAll();
+  });
+  const set = optChips(ICON_SETS, cfg.iconSet || 'lucide', (val) => {
+    saveConfig({ iconSet: val });
+    renderAll();
+  });
+
+  const cards = themeCards(cfg.iconTheme || 'native', (id) => {
+    plate.sync('');
+    ink.sync(THEMES[id].ink);
+    set.sync(THEMES[id].set);
+    renderAll();
+    toast(`已换成「${THEMES[id].label}」主题`);
+  });
+
+  const title = el('div', 'srow-title', '配色主题');
+  box.appendChild(title);
+  box.appendChild(cards.wrap);
+
+  box.appendChild(rowBlock('图标来源', style.wrap, '没准备图标的站点会自动降级'));
+  box.appendChild(rowBlock('底板', plate.wrap));
+  box.appendChild(rowBlock('图标颜色', ink.wrap));
+
+  /* 自选墨色：自动/深/浅都不合适时的出口 */
+  const picker = document.createElement('input');
+  picker.type = 'color';
+  picker.className = 'ink-picker';
+  picker.value = /^#[0-9a-f]{6}$/i.test(cfg.iconInk || '') ? cfg.iconInk : '#1f232b';
+  picker.addEventListener('input', () => {
+    saveConfig({ iconInk: picker.value });
+    ink.sync(picker.value);
+    renderAll();
+  });
+  box.appendChild(rowBlock('自选颜色', picker));
+
+  box.appendChild(rowBlock('图形风格', set.wrap, '单色 / 符号来源时生效'));
+  box.appendChild(row('按分类上色', makeSwitch('iconTint'), '底板为「分类色」时按类别区分'));
+  return box;
+}
+
   /* 图标 */
   {
     const body = group('icon', '图标');
+    body.appendChild(iconThemeSection());
     body.appendChild(row('隐藏图标名称', makeSwitch('hideIconName')));
     body.appendChild(row('图标阴影', makeSwitch('iconShadow')));
     body.appendChild(row('启动动画', makeSwitch('startAnimation')));
@@ -347,17 +485,22 @@ function build() {
     body.appendChild(row('自定义', add, '用 %s 代表关键词'));
   }
 
-  /* 智能整理（可选 AI） */
+  /* AI 设置：智能整理与左下角 STUDIO 助手共用一套接口配置 */
   {
-    const body = group('smart', '智能整理', '默认用内置规则，离线可用；填了 API 才联网');
-    body.appendChild(row('AI 判断长尾站点', makeSwitch('aiEnabled'), '关闭时只用内置规则库'));
+    const body = group('smart', 'AI 设置', '智能整理与 STUDIO 助手共用；默认离线，填了接口才联网');
+    body.appendChild(row('启用 AI（智能整理 + 助手对话）', makeSwitch('aiEnabled'), '关闭时助手走本地指令、整理走内置规则'));
     const cfg0 = loadConfig();
     const mkInput = (key, placeholder, type = 'text') => {
       const input = el('input', 'ai-input');
       input.type = type;
       input.value = cfg0[key] || '';
       input.placeholder = placeholder;
-      input.addEventListener('change', () => saveConfig({ [key]: input.value.trim() }));
+      input.addEventListener('change', () => {
+        const v = input.value.trim();
+        saveConfig({ [key]: v });
+        /* 保存接口地址时（用户手势）顺带申请扩展版主机权限，避免助手首次调用被 CSP 拦下 */
+        if (key === 'aiBaseUrl' && v) ensureAiHostPermission(v).catch(() => {});
+      });
       return input;
     };
     body.appendChild(row('接口地址', mkInput('aiBaseUrl', 'https://api.openai.com/v1'), '兼容 OpenAI 的 /chat/completions'));

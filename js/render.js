@@ -2,8 +2,9 @@
 import {
   getState, getCurrentPage, currentPageIndex, getSite, getFolder,
   capacityOfPage, setCurrentPage, addPage, deletePage, reorderPages, pendingTodoCount, recordVisit,
+  FOLDER_SIZE_META, folderSizeOf, packSlots, pageUsedUnits,
 } from './store.js';
-import { loadConfig, loadMeta } from './config.js';
+import { loadConfig, loadMeta, currentLayout } from './config.js';
 import { paintIcon, paintMiniIcon } from './favicon.js';
 import { escapeHtml, firstChar, toast, openUrl, debounce } from './utils.js';
 import { getTool } from './tools.js';
@@ -92,39 +93,110 @@ function siteCell(site) {
   return el;
 }
 
-/* ---------------- 文件夹卡片 ---------------- */
-function folderCell(folder) {
-  const el = makeCell('folder', folder.id);
-  const icon = document.createElement('span');
-  icon.className = 'icon folder-icon';
-  /* 文件夹里可能装着站点，也可能装着系统小组件，两种都要画进九宫格预览 */
-  const memberIds = folder.iconIds.slice(0, 9);
+/* ---------------- 文件夹卡片 ----------------
+ * 三种外框（横排 2×1 / 竖排 1×2 / 大卡片 2×2）走「卡片」形态：名字在卡片里，
+ * 预览格随面积变大、能多显示几个；1×1 保持原来的图标 + 下方名字，不动老用户的观感。
+ */
+function fillFolderIcons(box, folder, limit) {
+  const memberIds = (folder.iconIds || []).slice(0, limit);
   if (memberIds.length === 0) {
-    icon.innerHTML = '<svg class="folder-empty-ico"><use href="#i-folder"/></svg>';
-  } else {
-    memberIds.forEach((id) => {
-      const mini = document.createElement('span');
-      mini.className = 'folder-mini';
-      const widget = WIDGETS.find((w) => 'widget-' + w.key === id);
-      const tool = !widget && id.startsWith('tool-') ? getTool(id.slice(5)) : null;
-      if (widget) {
-        mini.classList.add('widget-mini');
-        mini.innerHTML = `<svg><use href="#${widget.icon}"/></svg>`;
-      } else if (tool) {
-        mini.classList.add('widget-mini');
-        mini.innerHTML = `<svg><use href="#${tool.icon}"/></svg>`;
-      } else {
-        const site = getSite(id);
-        if (site) paintMiniIcon(mini, site);
-      }
-      icon.appendChild(mini);
-    });
+    box.innerHTML = '<svg class="folder-empty-ico"><use href="#i-folder"/></svg>';
+    return;
   }
-  el.appendChild(icon);
-  addLabel(el, folder.name || '文件夹');
+  memberIds.forEach((id) => {
+    const mini = document.createElement('span');
+    mini.className = 'folder-mini';
+    const widget = WIDGETS.find((w) => 'widget-' + w.key === id);
+    const tool = !widget && id.startsWith('tool-') ? getTool(id.slice(5)) : null;
+    if (widget) {
+      mini.classList.add('widget-mini');
+      mini.innerHTML = `<svg><use href="#${widget.icon}"/></svg>`;
+    } else if (tool) {
+      mini.classList.add('widget-mini');
+      mini.innerHTML = `<svg><use href="#${tool.icon}"/></svg>`;
+    } else {
+      const site = getSite(id);
+      if (site) paintMiniIcon(mini, site);
+    }
+    box.appendChild(mini);
+  });
+}
+
+/** 长按（鼠标按住 / 手指按住）触发，用于「长按卡片直接调尺寸」 */
+function bindLongPress(el, onLongPress, ms = 460) {
+  let timer = 0;
+  let sx = 0;
+  let sy = 0;
+  let fired = false;
+  const cancel = () => { clearTimeout(timer); timer = 0; };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    cancel();
+    fired = false;
+    sx = e.clientX;
+    sy = e.clientY;
+    timer = setTimeout(() => { timer = 0; fired = true; onLongPress(); }, ms);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!timer) return;
+    if (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8) cancel();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave', 'dragstart'].forEach((t) => el.addEventListener(t, cancel));
+  /* 长按已经弹了尺寸条，紧接着的 click 不能再当作「打开文件夹」 */
+  el.addEventListener('click', (e) => {
+    if (!fired) return;
+    fired = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+}
+
+function folderCell(folder) {
+  const size = folderSizeOf(folder);
+  const meta = FOLDER_SIZE_META[size] || FOLDER_SIZE_META['1x1'];
+  const el = makeCell('folder', folder.id, size === '1x1' ? '' : `folder-size-${size}`);
+  el.setAttribute('aria-label', folder.name || '文件夹');
+  el.dataset.size = size;
+
+  if (size === '1x1') {
+    const icon = document.createElement('span');
+    icon.className = 'icon folder-icon';
+    fillFolderIcons(icon, folder, meta.max);
+    el.appendChild(icon);
+    addLabel(el, folder.name || '文件夹');
+  } else {
+    if (meta.w > 1) el.style.gridColumn = `span ${meta.w}`;
+    if (meta.h > 1) el.style.gridRow = `span ${meta.h}`;
+    const card = document.createElement('div');
+    card.className = 'folder-card';
+    const head = document.createElement('div');
+    head.className = 'fc-head';
+    const name = document.createElement('span');
+    name.className = 'fc-name';
+    name.textContent = folder.name || '文件夹';
+    name.title = name.textContent;
+    head.appendChild(name);
+    const total = (folder.iconIds || []).length;
+    if (total > meta.max) {
+      /* 放不下的用「+N」说明还有多少，比让人以为只有这几个更诚实 */
+      const more = document.createElement('span');
+      more.className = 'fc-more';
+      more.textContent = `+${total - meta.max}`;
+      more.title = `还有 ${total - meta.max} 个`;
+      head.appendChild(more);
+    }
+    card.appendChild(head);
+    const body = document.createElement('div');
+    body.className = 'fc-body';
+    fillFolderIcons(body, folder, meta.max);
+    card.appendChild(body);
+    el.appendChild(card);
+  }
+
   addMenuButton(el, 'folder', folder.id);
   el.addEventListener('click', () => app().openFolder?.(folder.id));
   el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); app().openFolderMenu?.(e, folder.id); });
+  bindLongPress(el, () => app().openFolderSizes?.(folder.id, el));
   el.draggable = true;
   el.addEventListener('dragstart', (e) => {
     window.__compassDrag = 'item:' + folder.id;
@@ -229,15 +301,28 @@ function buildGridInto(layer, page, animate = false) {
   layer.dataset.pageId = page.id;
   const items = collectItems(page);
   const nodes = [];
+  const ids = [];
   items.forEach((item) => {
-    if (item.kind === 'site') nodes.push(siteCell(item.data));
-    else if (item.kind === 'folder') nodes.push(folderCell(item.data));
-    else nodes.push(widgetCell(item.data));
+    if (item.kind === 'site') { nodes.push(siteCell(item.data)); ids.push(item.data.id); }
+    else if (item.kind === 'folder') { nodes.push(folderCell(item.data)); ids.push(item.data.id); }
+    else { nodes.push(widgetCell(item.data)); ids.push('widget-' + item.data.key); }
   });
-  const capacity = capacityOfPage(page.id);
-  if (items.length < capacity) nodes.push(addCell());
-
-  nodes.forEach((node, i) => {
+  /* 用格数（不是条目数）判断还有没有位置放「添加」卡：
+     一个 2×2 大卡片顶四个图标，按旧口径会多塞进去、把最后一行顶出屏幕 */
+  const cols = currentLayout().cols;
+  const rows = currentLayout().rows;
+  const canAdd = pageUsedUnits(page) < capacityOfPage(page.id);
+  let pack = packSlots(canAdd ? ids.concat(['__add-cell']) : ids, cols, 999);
+  let withAdd = canAdd && pack.rowsUsed <= rows;
+  if (canAdd && !withAdd) pack = packSlots(ids, cols, 999);
+  const all = withAdd ? nodes.concat([addCell()]) : nodes;
+  pack.placements.forEach((p, i) => {
+    const node = all[i];
+    if (!node) return;
+    node.style.gridColumn = `${p.col} / span ${p.w}`;
+    node.style.gridRow = `${p.row} / span ${p.h}`;
+  });
+  all.forEach((node, i) => {
     if (animate) {
       node.classList.add('start-animate');
       node.style.animationDelay = (i * 22) + 'ms';
@@ -518,6 +603,10 @@ export function initGridKeys() {
 }
 
 export function renderAll() {
+  /* 全量重绘会重建网格 DOM。若此刻正在就地改名，先通知编辑层安全收尾（取消、不提交）：
+     Chrome 在移除焦点输入框时会先派发 blur，只靠「输入框是否还在 DOM」判断已经太晚，
+     用户没确认的输入会被当成提交写进旧文件夹。 */
+  document.dispatchEvent(new CustomEvent('app-before-render'));
   renderDots();
   renderGrid();
   renderNeighbors(true); /* 离屏层无条件重建：id 未变但内容可能已变 */

@@ -10,3 +10,4 @@ desktop/.smoke/
 screenshots/desktop-*.png
 __pycache__/
 *.pyc
+数据备份/

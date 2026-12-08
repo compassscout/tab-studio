@@ -1,7 +1,7 @@
 /* panel.js — 右侧面板：开合 / 添加 / 我的 / 顶部菜单 */
 import { getState, addSite, exportAll, importAll, getCurrentPage, addWallpaper, WIDGET_IDS, syncWidgetSlots, reflowPages } from './store.js';
 import { loadConfig, saveConfig, applyConfig, loadMeta, saveMeta } from './config.js';
-import { CATEGORIES, PRESET_SITES, presetsByCategory } from './presets.js';
+import { GROUPS, CATEGORIES, presetsByScope } from './presets.js';
 import { paintIcon, clearIconCache } from './favicon.js';
 import { normalizeUrl, hostNameOf, toast, downloadFile, todayISO, nowISO, debounce, hasTabs, hasDesktop, escapeHtml } from './utils.js';
 import { renderAll } from './render.js';
@@ -12,7 +12,8 @@ import { refreshThumb, seedWallpapers, randomNext } from './wallpaper.js';
 import { latestBackupTime, restoreLatestBackup } from './db.js';
 import { visibleTools, openTool, refreshToolAvailability } from './tools.js';
 
-let addCategory = 'popular';
+let addGroup = 'daily';      /* 一级场景组，默认「常用」，避免一打开就是 200 条全量列表 */
+let addCategory = 'all';     /* 组内细分分类，'all' = 该组全部 */
 let addKeyword = '';
 let currentTab = 'add';
 let inited = false;
@@ -41,22 +42,43 @@ export function switchTab(tab) {
   if (tab === 'settings') refreshSettingsUI();
 }
 
-/* ---------------- 添加 ---------------- */
+/* ---------------- 添加 ----------------
+ * 两级筛选：第一行场景组（GROUPS），第二行只显示该组的细分分类（CATEGORIES）。
+ * 这样分类可以拆得很细而不至于几十个 chip 挤满面板；点组默认看该组全部，
+ * 想再收窄才点分类。搜索时跨全库，顶部会标明搜索范围。 */
+function chip(label, active, onClick) {
+  const btn = document.createElement('button');
+  btn.className = 'chip' + (active ? ' active' : '');
+  btn.textContent = label;
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
 function renderCategories() {
-  const wrap = document.getElementById('add-cats');
-  if (!wrap) return;
-  wrap.innerHTML = '';
-  const all = document.createElement('button');
-  all.className = 'chip' + (addCategory === 'all' ? ' active' : '');
-  all.textContent = '全部';
-  all.addEventListener('click', () => { addCategory = 'all'; renderCategories(); renderAddList(); });
-  wrap.appendChild(all);
-  CATEGORIES.forEach((cat) => {
-    const btn = document.createElement('button');
-    btn.className = 'chip' + (addCategory === cat.id ? ' active' : '');
-    btn.textContent = cat.label;
-    btn.addEventListener('click', () => { addCategory = cat.id; renderCategories(); renderAddList(); });
-    wrap.appendChild(btn);
+  const groupsWrap = document.getElementById('add-groups');
+  const catsWrap = document.getElementById('add-cats');
+  if (!groupsWrap || !catsWrap) return;
+  groupsWrap.innerHTML = '';
+  catsWrap.innerHTML = '';
+
+  GROUPS.forEach((g) => {
+    groupsWrap.appendChild(chip(g.label, addGroup === g.id, () => {
+      addGroup = g.id;
+      addCategory = 'all';
+      renderCategories();
+      renderAddList();
+    }));
+  });
+
+  const cats = addGroup === 'all'
+    ? [{ id: 'all', label: '全部站点' }]
+    : [{ id: 'all', label: '全部' }, ...CATEGORIES.filter((c) => c.group === addGroup)];
+  cats.forEach((cat) => {
+    catsWrap.appendChild(chip(cat.label, addCategory === cat.id, () => {
+      addCategory = cat.id;
+      renderCategories();
+      renderAddList();
+    }));
   });
 }
 
@@ -64,7 +86,13 @@ function renderAddList() {
   const list = document.getElementById('add-list');
   if (!list) return;
   list.innerHTML = '';
-  const items = presetsByCategory(addCategory, addKeyword);
+  const items = presetsByScope(addGroup, addCategory, addKeyword);
+  if (addKeyword) {
+    const scope = document.createElement('div');
+    scope.className = 'add-scope';
+    scope.textContent = `搜索「${addKeyword}」· ${items.length} 个结果（跨全部分类）`;
+    list.appendChild(scope);
+  }
   if (!items.length) {
     list.innerHTML = '<div class="add-empty">没有找到匹配的站点，换个关键词试试。</div>';
     return;
@@ -223,7 +251,7 @@ async function doExport() {
   const payload = {
     version: 2,
     app: 'compass-newtab',
-    formatVersion: 1,
+    formatVersion: 3, /* 3 = 在 2 的多工作台存档之上，增加图标主题与站点图标覆盖字段 */
     exportedAt: nowISO(),
     data: { ...data, config: loadConfig() },
   };
@@ -244,15 +272,25 @@ async function doImport(file) {
   let parsed;
   try { parsed = JSON.parse(text); } catch (e) { toast('备份文件解析失败，现有数据未改动'); return; }
   if (!validBackup(parsed)) { toast('备份结构不完整，现有数据未改动'); return; }
-  const ok = await confirmAction('导入会覆盖当前站点、文件夹、分页与设置，确定继续？', { okText: '导入', danger: true });
+  const ok = await confirmAction('导入会覆盖所有工作台的标签、文件夹、分页、待办、笔记与设置，确定继续？', { okText: '导入', danger: true });
   if (!ok) return;
   try {
     /* 记录级校验：畸形条目跳过，结构性问题在写库前抛出（现有数据不动） */
     const { issues } = await importAll({ ...parsed.data, formatVersion: parsed.formatVersion });
     if (parsed.data.config && typeof parsed.data.config === 'object') {
-      saveConfig(parsed.data.config, { silent: true });
+      /* 旧格式备份没有多工作台存档：只恢复外观等设置，保留本机的工作台结构，
+         否则本机其它工作台的定义会被覆盖、它们的存档变成不可达的孤儿 */
+      const cfgPatch = { ...parsed.data.config };
+      if (!Array.isArray(parsed.data.workspaces)) {
+        ['activeWorkspace', 'dataWorkspaceId', 'workspaceCustom', 'workspaceDocks', 'dockIds']
+          .forEach((k) => delete cfgPatch[k]);
+      }
+      saveConfig(cfgPatch, { silent: true });
       applyConfig(loadConfig());
     }
+    /* 备份恢复出来的 config 可能来自旧版本（没有 dataWorkspaceId）；
+       明确写一次，保证三张工作副本表的归属与激活工作台一致 */
+    saveConfig({ dataWorkspaceId: loadConfig().activeWorkspace || 'default' }, { silent: true });
     if (getState().wallpapers.length === 0) await seedWallpapers();
     renderAll();
     refreshStats();
@@ -416,7 +454,7 @@ export function initPanel() {
     const ts = await latestBackupTime();
     if (!ts) { toast('还没有自动备份（每天首次打开时生成一份）'); return; }
     const when = new Date(ts).toLocaleString();
-    const ok = await confirmAction(`将用 ${when} 的快照覆盖当前的站点、文件夹、分页与待办。壁纸和设置不受影响。`, { okText: '恢复' });
+    const ok = await confirmAction(`将用 ${when} 的快照覆盖所有工作台的标签、文件夹、分页、待办与笔记，并回到快照所在的工作台。壁纸和外观设置不受影响。`, { okText: '恢复' });
     if (!ok) return;
     await restoreLatestBackup();
     location.reload();

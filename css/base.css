@@ -20,6 +20,9 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 
 button, input, textarea { border: 0; outline: 0; background: none; color: inherit; }
 :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+/* 输入框自带文本光标，外层容器也有 focus-within 高亮，这里去掉 UA 的 focus-visible 描边。
+   否则搜索卡片 overflow:hidden 会把描边裁成「搜索图标与输入框之间的一条竖线」。 */
+input:focus-visible, textarea:focus-visible { outline: none; }
 
 /* ---------- 壁纸层 ---------- */
 .wp-layer {

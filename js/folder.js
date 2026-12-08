@@ -1,9 +1,10 @@
 /* folder.js — 站点编辑弹窗 + 文件夹弹窗（收纳/移出/排序/打开全部） */
 import {
   getState, getSite, getFolder, addSite, updateSite, addSiteToFolder,
-  removeSiteFromFolder, reorderFolder, updateFolder, deleteFolder, getCurrentPage,
+  removeSiteFromFolder, reorderFolder, updateFolder, deleteFolder, getCurrentPage, addFolder,
+  FOLDER_SIZES, FOLDER_SIZE_META, folderSizeOf, packSlots,
 } from './store.js';
-import { loadConfig, saveConfig } from './config.js';
+import { loadConfig, saveConfig, currentLayout } from './config.js';
 import { normalizeUrl, hostNameOf, toast, openUrl, readFileAsDataURL, compressImage, firstChar, uid } from './utils.js';
 import { paintIcon } from './favicon.js';
 import { renderAll, renderGrid } from './render.js';
@@ -16,6 +17,42 @@ const COLORS = ['#4c8bf5', '#ff6b6b', '#f5a623', '#34c759', '#9b59b6', '#16a085'
 let editor = { siteId: null, pageId: null, folderId: null, mode: 'auto', color: COLORS[0], upload: '' };
 let currentFolderId = null;
 let folderEditMode = false;
+
+/* ---------------- 从文件夹拖出 ----------------
+ * 文件夹弹窗是一层模态遮罩，默认把桌面挡得死死的，图标拖出去没有落点（这就是
+ * 「拖进组里就出不来」的根因）。拖拽期间给 body 打标记，CSS 让遮罩透过去、
+ * 卡片半透明退到后面（见 components.css 的 .folder-dragging），落点判断
+ * 与桌面图标共用 drag.js 的一套逻辑。
+ */
+function ensureDragTip() {
+  let tip = document.querySelector('.drag-out-tip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.className = 'drag-out-tip';
+    tip.textContent = '松手放到桌面即可移出 · 拖回框内是排序';
+    document.body.appendChild(tip);
+  }
+  return tip;
+}
+
+function beginMemberDrag(e, el, id) {
+  const payload = 'folder-item:' + id;
+  e.dataTransfer.setData('text/plain', payload);
+  e.dataTransfer.effectAllowed = 'move';
+  /* drag.js / dock.js 都靠这个全局量识别「拖的是哪一条」，网格里的是 item: */
+  window.__compassDrag = payload;
+  window.__compassFolderDrag = currentFolderId;
+  el.classList.add('dragging');
+  document.body.classList.add('folder-dragging');
+  ensureDragTip();
+}
+
+function endMemberDrag(el) {
+  el.classList.remove('dragging');
+  document.body.classList.remove('folder-dragging', 'folder-drag-away');
+  window.__compassDrag = '';
+  window.__compassFolderDrag = null;
+}
 
 /* ---------------- 站点编辑 ---------------- */
 function syncModePanels() {
@@ -223,12 +260,8 @@ function makeToolCell(id, { compact = false } = {}) {
   label.textContent = tool.name;
   el.appendChild(label);
   el.addEventListener('click', () => { if (!folderEditMode) openTool(tool.id); });
-  el.addEventListener('dragstart', (e) => {
-    e.dataTransfer.setData('text/plain', 'folder-item:' + id);
-    e.dataTransfer.effectAllowed = 'move';
-    el.classList.add('dragging');
-  });
-  el.addEventListener('dragend', () => el.classList.remove('dragging'));
+  el.addEventListener('dragstart', (e) => beginMemberDrag(e, el, id));
+  el.addEventListener('dragend', () => endMemberDrag(el));
   return el;
 }
 
@@ -252,12 +285,8 @@ function makeWidgetCell(id, { compact = false } = {}) {
     e.preventDefault();
     window.app?.openWidgetMenu?.(e, id);
   });
-  el.addEventListener('dragstart', (e) => {
-    e.dataTransfer.setData('text/plain', 'folder-item:' + id);
-    e.dataTransfer.effectAllowed = 'move';
-    el.classList.add('dragging');
-  });
-  el.addEventListener('dragend', () => el.classList.remove('dragging'));
+  el.addEventListener('dragstart', (e) => beginMemberDrag(e, el, id));
+  el.addEventListener('dragend', () => endMemberDrag(el));
   return el;
 }
 
@@ -290,12 +319,8 @@ function makeSiteCell(site, { compact = false } = {}) {
     e.preventDefault();
     window.app?.openSiteMenu?.(e, site.id, { folderId: currentFolderId });
   });
-  el.addEventListener('dragstart', (e) => {
-    e.dataTransfer.setData('text/plain', 'folder-item:' + site.id);
-    e.dataTransfer.effectAllowed = 'move';
-    el.classList.add('dragging');
-  });
-  el.addEventListener('dragend', () => el.classList.remove('dragging'));
+  el.addEventListener('dragstart', (e) => beginMemberDrag(e, el, site.id));
+  el.addEventListener('dragend', () => endMemberDrag(el));
   return el;
 }
 
@@ -608,6 +633,13 @@ async function moveToGroup(groups, siteId, targetGroupId, afterId) {
 
 
 export function initFolderModal() {
+  /* 把成员拖到「另一个文件夹」时由 drag.js 派发：当前面板要重新画一遍，
+     否则被拖走的那一格还留在原地 */
+  document.addEventListener('folder-refresh', () => {
+    if (!currentFolderId) return;
+    renderFolderPanel();
+    renderGrid();
+  });
   document.querySelectorAll('#folder-view button').forEach((btn) => {
     btn.addEventListener('click', () => setFolderView(btn.dataset.view));
   });
@@ -670,6 +702,8 @@ export function closeFolder() {
 export async function renameFolder(folderId) {
   const folder = getFolder(folderId);
   if (!folder) return;
+  /* 与主网格建组一致：优先就地编辑，不弹窗；文件夹不在当前页时才回退到弹窗 */
+  if (startInlineRename(folderId)) return;
   const name = await askText({ title: '重命名文件夹', value: folder.name, okText: '保存' });
   if (!name) return;
   await updateFolder(folderId, { name });
@@ -677,8 +711,34 @@ export async function renameFolder(folderId) {
   toast('已重命名');
 }
 
-export async function openAllFolder(folderId) {
+/**
+ * 改文件夹外框尺寸（1×1 / 2×1 / 1×2 / 2×2）。
+ * 先按新尺寸把这一页重新排一遍：塞不下就直接拒绝并说明原因，
+ * 而不是先写库、再把最后一行图标顶到屏幕外面去。
+ */
+export async function setFolderSize(folderId, size) {
   const folder = getFolder(folderId);
+  if (!folder || !FOLDER_SIZES.includes(size)) return false;
+  if (folderSizeOf(folder) === size) return true;
+  const page = getState().pages.find((p) => (p.siteIds || []).includes(folderId));
+  const prev = folder.size;
+  if (page) {
+    folder.size = size;
+    const layout = currentLayout();
+    const { overflow } = packSlots(page.siteIds, layout.cols, layout.rows);
+    if (overflow.length) {
+      folder.size = prev;
+      const meta = FOLDER_SIZE_META[size];
+      toast(`这一页腾不出 ${meta.w}×${meta.h} 的连续空位：先把几个图标挪到别的分页再试`);
+      return false;
+    }
+  }
+  await updateFolder(folderId, { size });
+  renderAll();
+  return true;
+}
+
+export async function openAllFolder(folderId) {  const folder = getFolder(folderId);
   if (!folder) return;
   const sites = folder.iconIds.map(getSite).filter(Boolean);
   sites.forEach((site, i) => setTimeout(() => openUrl(site.url, { newTab: true }), i * 80));
@@ -693,6 +753,132 @@ export async function removeFolder(folderId) {
   await deleteFolder(folderId);
   renderAll();
   toast('文件夹已删除，站点已移回第 1 页');
+}
+
+/* ---------------- 无弹窗建文件夹 / 就地改名 ----------------
+ * 交互口径（对齐 Infinity 一类新标签页）：拖放或菜单新建文件夹时不再弹命名框，
+ * 直接用不重名的默认名建好，并把名字就地变成输入框；想改名直接打字，
+ * 不想改名直接继续操作（点空白 / 继续拖别的图标），全程零打断。
+ */
+let activeInlineEdit = null;
+
+/** 不与现有文件夹重名的默认名：新建文件夹 / 新建文件夹 2 / 3 … */
+export function uniqueFolderName() {
+  const used = new Set(getState().folders.map((f) => f.name));
+  if (!used.has('新建文件夹')) return '新建文件夹';
+  let i = 2;
+  while (used.has(`新建文件夹 ${i}`)) i++;
+  return `新建文件夹 ${i}`;
+}
+
+/**
+ * 把一个文本元素就地换成输入框编辑，不弹窗、不阻断。
+ * @param {HTMLElement} labelEl 要替换的文本元素（.label / .fr-name）
+ * @param {string} value 初始值
+ * @param {(name: string|null) => void} onCommit 名字真的变了才回传新名；
+ *        取消 / 未改动 / 空值回传 null（调用方据此决定是否重绘）
+ */
+export function inlineEdit(labelEl, value, onCommit, { maxLength = 24, className = 'inline-rename' } = {}) {
+  if (!labelEl || !labelEl.parentNode) return false;
+  finishInlineEdit();                     /* 同时只保留一个输入框 */
+  const original = String(value ?? '');
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = className;
+  input.value = original;
+  input.maxLength = maxLength;
+  input.setAttribute('aria-label', '名称，回车确认');
+  labelEl.replaceWith(input);
+
+  const cell = input.closest('.cell');
+  const wasDraggable = cell ? cell.draggable : null;
+  if (cell) {
+    /* 编辑期间禁拖：否则在输入框里选词会触发格子的 HTML5 拖拽 */
+    cell.draggable = false;
+    cell.classList.add('renaming');
+  }
+
+  const stop = (e) => e.stopPropagation();
+  ['click', 'mousedown', 'dblclick', 'contextmenu', 'dragstart'].forEach((t) => input.addEventListener(t, stop));
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation();                 /* 别冒泡到 .cell 的 Enter -> click() 打开文件夹 */
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(true));
+
+  function finish(keep) {
+    if (activeInlineEdit !== handle) return;
+    activeInlineEdit = null;
+    /* 外部 renderAll()（切分页 / 加站点 / 拖拽 / 跨标签页同步）可能已经把整个网格
+       重建，输入框此时已脱离文档。绝不能再把这段「用户没确认」的输入提交到旧文件夹，
+       否则会出现「没点确认却自己改了名」甚至把名字写进别的工作台。直接丢弃即可。 */
+    if (!input.isConnected) return;
+    const typed = keep ? input.value.trim().slice(0, maxLength) : '';
+    const next = typed || original;
+    /* 原地还原而不是 renderAll：用户紧接着拖别的图标 / 点别处都不会被打断 */
+    const restored = document.createElement(labelEl.tagName.toLowerCase());
+    restored.className = labelEl.className;
+    restored.textContent = next;
+    restored.title = next;
+    input.replaceWith(restored);
+    if (cell) {
+      if (wasDraggable !== null) cell.draggable = wasDraggable;
+      cell.classList.remove('renaming');
+    }
+    onCommit?.(typed && typed !== original ? typed : null);
+  }
+  const handle = { finish };
+  activeInlineEdit = handle;
+  requestAnimationFrame(() => { input.focus(); input.select(); });
+  return true;
+}
+
+function finishInlineEdit(keep = true) {
+  if (activeInlineEdit) activeInlineEdit.finish(keep);
+}
+
+/* 任何全量重绘之前先取消未确认的就地改名：keep=false 表示保持原名、不写库。
+   放在事件回调里而不是改 render.js 的调用方，是为了覆盖所有 renderAll() 入口
+   （拖拽、切分页、加站点、打开面板、跨标签页同步……），不需要逐个去补。 */
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('app-before-render', () => finishInlineEdit(false));
+}
+
+/** 在主网格当前层里，把某个文件夹格子的名字就地变成可编辑 */
+export function startInlineRename(folderId) {
+  const folder = getFolder(folderId);
+  if (!folder) return false;
+  const layer = document.querySelector('#pager-track .page-layer[data-role="current"]');
+  const cell = layer
+    ? [...layer.querySelectorAll('.cell.folder')].find((c) => c.dataset.id === folderId)
+    : null;
+  /* 1×1 是图标下方的 .label；横排/竖排/大卡片的名字在卡片头部 .fc-name */
+  const label = cell?.querySelector('.label, .fc-name');
+  if (!label) return false;             /* 落在别的分页：交给右键 / 双击标题改名 */
+  const card = label.classList.contains('fc-name');
+  return inlineEdit(label, folder.name || '新建文件夹', async (name) => {
+    if (!name) return;
+    await updateFolder(folderId, { name });
+    renderAll();                        /* 真改名才重绘，同步 Dock / 文件夹弹窗 */
+    toast(`已重命名为「${name}」`);
+  }, { className: card ? 'fc-rename' : 'cell-rename' });
+}
+
+/**
+ * 不弹窗直接建文件夹，建完在主网格就地进入改名状态。
+ * 调用方负责先 detach 要收纳的站点（腾出当前页位置）与自己的提示文案。
+ */
+export async function quickAddFolder(iconIds = [], { inline = true } = {}) {
+  const folder = await addFolder(uniqueFolderName(), iconIds);
+  renderAll();
+  if (inline && !startInlineRename(folder.id)) {
+    /* 当前页满了，findSpace 会把文件夹放到下一页/新建分页。此时主网格里没有它的
+       格子，就地改名自然无从谈起 —— 必须明确告诉用户它去哪了，不能「点了没反应」。 */
+    const page = getState().pages.find((p) => p.siteIds.includes(folder.id));
+    toast(`文件夹已建到「${page?.name || '其它分页'}」`, 3600);
+  }
+  return folder;
 }
 
 export { currentFolderId };

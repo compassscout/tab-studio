@@ -1,10 +1,11 @@
 /* widgets.js — 待办 / 笔记 / 天气 / 文件夹总览 */
 import {
   getState, addTodo, toggleTodo, deleteTodo, pendingTodoCount,
-  getNote, saveNote, getFolder, deleteFolder, addFolder,
+  getNote, saveNote, getFolder, deleteFolder, updateFolder,
 } from './store.js';
 import { loadConfig, loadMeta, saveMeta } from './config.js';
-import { openModal, closeModal, confirmAction, askText } from './dialog.js';
+import { openModal, closeModal, confirmAction } from './dialog.js';
+import { quickAddFolder, inlineEdit } from './folder.js';
 import { escapeHtml, debounce, toast } from './utils.js';
 import { renderGrid, refreshWeatherLabel } from './render.js';
 
@@ -222,6 +223,17 @@ function renderFoldersList() {
     const name = document.createElement('span');
     name.className = 'fr-name';
     name.textContent = folder.name;
+    name.title = '点击可重命名';
+    name.addEventListener('click', (e) => {
+      e.stopPropagation();              /* 别让这一下点开文件夹 */
+      inlineEdit(name, folder.name, async (v) => {
+        if (!v) return;
+        await updateFolder(folder.id, { name: v });
+        /* 不重建列表：输入框已就地还原成新名字，避免和正在编辑的 DOM 打架 */
+        renderGrid();
+        toast(`已重命名为「${v}」`);
+      }, { className: 'fr-rename' });
+    });
     const count = document.createElement('span');
     count.className = 'fr-count';
     count.textContent = `${folder.iconIds.length} 个图标`;
@@ -284,11 +296,10 @@ export function initWidgets() {
 
   /* 文件夹总览 */
   document.getElementById('folders-new')?.addEventListener('click', async () => {
-    const name = await askText({ title: '新建文件夹', placeholder: '文件夹名称', okText: '创建' });
-    if (!name) return;
-    await addFolder(name, []);
+    /* 面板里主网格被遮挡，不适合就地聚焦输入框，所以只建不自动编辑；
+       列表里点名称即可就地改名，同样不需要弹窗 */
+    await quickAddFolder([], { inline: false });
     renderFoldersList();
-    renderGrid();
-    toast('文件夹已创建');
+    toast('已新建文件夹 · 点列表里的名称可直接改名');
   });
 }

@@ -34,11 +34,16 @@
 .ws-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ws-name { font-size: 13px; color: var(--c-text); }
 .ws-hint { font-size: 11px; color: var(--c-text-muted); }
+.ws-tip { padding: 2px 9px 7px; font-size: 11px; color: var(--c-text-muted); }
 .ws-check { width: 13px; font-size: 12px; color: var(--c-accent); text-align: center; }
-.ws-del {
-  padding: 4px 8px; margin-right: 4px; font-size: 11px;
-  color: var(--c-text-muted); border-radius: var(--radius-sm);
+/* 自定义工作台行右侧：重命名 / 删除，用图标省宽度 */
+.ws-act {
+  flex: 0 0 auto; width: 26px; height: 26px; margin-right: 2px;
+  display: grid; place-items: center; border-radius: var(--radius-sm);
+  color: var(--c-text-muted);
 }
+.ws-act svg { width: 14px; height: 14px; }
+.ws-act:hover { color: var(--c-text); background: rgba(0, 0, 0, 0.06); }
 .ws-del:hover { color: var(--c-danger); background: rgba(220, 76, 76, 0.1); }
 .ws-add {
   gap: 8px; width: 100%; font-size: 13px;
@@ -181,6 +186,9 @@
   width: 100%;
   display: grid;
   grid-template-columns: repeat(var(--cols), var(--cell));
+  /* 行高显式给死：跨 2 行的文件夹才能拿到「2 行 + 1 个行距」的高度，
+     不会因为那一行没有普通图标而塌成内容高度 */
+  grid-auto-rows: var(--row-h);
   column-gap: var(--col-gap);
   row-gap: var(--row-gap);
   justify-content: center;
@@ -233,6 +241,27 @@
   text-align: center;
 }
 body.hide-label .cell .label { display: none; }
+
+/* 建组后就地改名：不弹窗，输入框与图标名对齐、可读 */
+.cell .cell-rename {
+  margin-top: 8px;
+  width: calc(var(--cell) * 0.96);
+  max-width: calc(var(--cell) * 0.96);
+  box-sizing: border-box;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: var(--icon-font-size);
+  line-height: 1.35;
+  color: var(--icon-font-color);
+  text-align: center;
+  text-shadow: var(--icon-text-shadow, none);
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 6px;
+  outline: none;
+}
+.cell .cell-rename:focus { background: rgba(0, 0, 0, 0.58); border-color: var(--c-accent); }
+.cell.renaming { z-index: 6; }
 body.no-anim .cell { animation: none !important; }
 
 .cell.start-animate { animation: card-zoom var(--dur-slow) var(--ease) backwards; }
@@ -295,6 +324,118 @@ body.anim-bounce .cell.start-animate { animation-timing-function: cubic-bezier(0
 .folder-mini.widget-mini { background: #fff; color: #6b7280; text-shadow: none; }
 .folder-mini.widget-mini svg { width: 58%; height: 58%; }
 .folder-empty-ico { width: 34%; height: 34%; color: #b9bec9; }
+
+/* ---------- 文件夹外框尺寸：横排 / 竖排 / 大卡片 ----------
+ * 尺寸键只决定跨几格；像素全部由 --cell / --row-h 推导，
+ * 换布局（3×6 → 2×5）或调图标大小时不用改任何数值。
+ * 预览格数按「能在最小 cell 下也放得下」反推：2×1 六列两行、1×2 三列六行、2×2 五列四行。
+ */
+.cell.folder-size-2x1 { grid-column: span 2; width: auto; }
+.cell.folder-size-1x2 { grid-row: span 2; height: auto; }
+.cell.folder-size-2x2 { grid-column: span 2; grid-row: span 2; width: auto; height: auto; }
+
+.cell .folder-card {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column;
+  padding: 9px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px) saturate(170%);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  overflow: hidden;
+  transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast);
+}
+.cell.folder-size-2x1:hover .folder-card,
+.cell.folder-size-1x2:hover .folder-card,
+.cell.folder-size-2x2:hover .folder-card {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+.cell.folder-size-2x1:active .folder-card,
+.cell.folder-size-1x2:active .folder-card,
+.cell.folder-size-2x2:active .folder-card { transform: scale(0.985); }
+
+.folder-card .fc-head {
+  flex: 0 0 auto;
+  display: flex; align-items: center;
+  height: 14px; margin-bottom: 4px;
+  padding-right: 24px; /* 给右上角的编辑按钮让位 */
+}
+.folder-card .fc-name {
+  font-size: 12px; font-weight: 500; line-height: 14px;
+  color: #454b57; letter-spacing: 0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.folder-card .fc-body {
+  flex: 1 1 auto; min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--fc-cols, 3), var(--fc-mini, 24px));
+  grid-auto-rows: var(--fc-mini, 24px);
+  gap: var(--fc-gap, 5px);
+  justify-content: center;
+  align-content: center;
+  overflow: hidden;
+}
+.folder-card .folder-mini {
+  width: 100%; height: 100%;
+  border-radius: 7px;
+  font-size: 10px;
+  /* 卡片是浅底的，迷你格要自己带一圈白底才立得起来（透明底 favicon 不糊） */
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(20, 26, 36, 0.06);
+}
+.folder-card .folder-mini img { width: 72%; height: 72%; }
+.folder-card .folder-mini.widget-mini svg { width: 56%; height: 56%; }
+.folder-card .folder-empty-ico { width: 30%; height: 30%; color: #b9bec9; }
+
+/* --fc-h = 卡片正文可用高度（扣掉内边距与标题行），
+ * --fc-mini 同时受「宽度分几列」和「高度分几行」两头约束，取小的那个：
+ * 小窗口 / 矮屏下自动缩格，永远不会把最后一行挤出卡片外面。 */
+.cell.folder-size-2x1 .folder-card {
+  --fc-h: calc(var(--row-h) - 36px);
+  --fc-cols: 6; --fc-gap: 5px;
+  --fc-mini: min(calc(var(--cell) * 0.29), calc((var(--fc-h) - 5px) / 2));
+}
+.cell.folder-size-1x2 .folder-card {
+  --fc-h: calc(var(--row-h) * 2 + var(--row-gap) - 36px);
+  --fc-cols: 2; --fc-gap: 6px;
+  --fc-mini: min(calc(var(--cell) * 0.34), calc((var(--fc-h) - 24px) / 5));
+}
+.cell.folder-size-2x2 .folder-card {
+  --fc-h: calc(var(--row-h) * 2 + var(--row-gap) - 36px);
+  --fc-cols: 4; --fc-gap: 6px;
+  --fc-mini: min(calc(var(--cell) * 0.40), calc((var(--fc-h) - 18px) / 4));
+}
+
+/* 装不下时在标题后标「+N」，比压在图标上或强行挤成更小的一格更清楚 */
+.folder-card .fc-more {
+  flex: 0 0 auto; margin-left: auto;
+  font-size: 10.5px; line-height: 14px;
+  color: var(--c-text-muted);
+  transition: opacity var(--dur-fast);
+}
+/* 悬停时右上角要露出编辑按钮，计数先让位 */
+.cell:hover .folder-card .fc-more { opacity: 0; }
+
+/* 大卡片的编辑按钮贴在卡片右上角；1×1 仍贴着图标右上角 */
+.cell.folder-size-2x1 .cell-menu,
+.cell.folder-size-1x2 .cell-menu,
+.cell.folder-size-2x2 .cell-menu { top: 5px; right: 5px; }
+
+/* 大卡片里的就地改名 */
+.folder-card .fc-rename {
+  width: 100%; box-sizing: border-box;
+  margin: 0; padding: 0 4px;
+  font: inherit; font-size: 11.5px; line-height: 14px;
+  color: var(--c-text); background: #fff;
+  border: 1px solid var(--c-accent); border-radius: 5px; outline: none;
+}
+.cell.drop-into .folder-card {
+  box-shadow: 0 0 0 3px var(--c-accent), 0 10px 24px rgba(0, 0, 0, 0.2);
+}
 
 /* 小组件 */
 .cell .icon.widget-icon { background: #fff; }
@@ -585,3 +726,94 @@ body.dock-no-magnify .dock-item:has(+ .dock-item:hover) { transform: none; }
 .dock-item .dock-icon.widget-folder { background: rgba(255, 255, 255, 0.92); color: #8b909c; }
 .dock-item .dock-icon.tool-whiteboard { background: linear-gradient(160deg, #8b7cf6, #5b46d6); }
 .ws-menu { right: auto; }
+
+/* ---------- STUDIO 助手：左下角，与右下角风车镜像对称 ---------- */
+#assistant-btn {
+  position: fixed; left: 22px; bottom: 22px; z-index: 26;
+  width: 44px; height: 44px;
+  background: #fff; color: var(--c-accent);
+}
+#assistant-btn svg { width: 23px; height: 23px; }
+#assistant-btn.open { background: var(--c-accent); color: #fff; }
+/* 右侧面板展开时，助手与风车一起淡出（沿用原有规则） */
+body.panel-open #assistant-btn,
+body.panel-open #assistant-panel { opacity: 0; pointer-events: none; }
+
+.assistant-panel {
+  position: fixed; left: 22px; bottom: 92px; z-index: 940;
+  width: min(380px, calc(100vw - 44px));
+  max-height: min(560px, calc(100vh - 116px));
+  display: flex; flex-direction: column;
+  background: #f7f7f9; color: var(--c-text);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 12px 40px rgba(17, 21, 28, 0.24);
+  opacity: 0; transform: translateY(10px) scale(0.98);
+  transform-origin: bottom left;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease-out);
+}
+.assistant-panel.open { opacity: 1; transform: none; pointer-events: auto; }
+
+.as-head {
+  display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+  padding: 12px 12px 12px 14px;
+  border-bottom: 1px solid var(--c-border);
+  background: #fff; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.as-title { display: inline-flex; align-items: center; gap: 7px; flex: 1; font-size: 14px; font-weight: 500; }
+.as-title svg { width: 18px; height: 18px; color: var(--c-accent); }
+.as-mode {
+  font-size: 11px; color: var(--c-text-muted); white-space: nowrap;
+  max-width: 130px; overflow: hidden; text-overflow: ellipsis;
+  background: var(--c-panel-soft); border-radius: var(--radius-pill); padding: 3px 8px;
+}
+.as-mode.on { color: var(--c-accent); background: var(--c-accent-weak); }
+.as-close { width: 28px; height: 28px; flex: 0 0 28px; }
+.as-close svg { width: 15px; height: 15px; }
+
+/* 单独给消息区封顶：对话变多时靠它滚动，浮层不会被内容一路撑高 */
+.as-log { flex: 1 1 auto; min-height: 120px; max-height: 320px; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 9px; }
+.as-msg { max-width: 90%; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.as-msg.user { align-self: flex-end; background: var(--c-accent); color: #fff; border-bottom-right-radius: 4px; }
+.as-msg.bot { align-self: flex-start; background: #fff; border: 1px solid var(--c-border); border-bottom-left-radius: 4px; }
+.as-msg.sys { align-self: center; max-width: 100%; padding: 3px 8px; background: transparent; color: var(--c-text-muted); font-size: 11px; text-align: center; }
+.assistant-panel.busy .as-log { opacity: 0.76; }
+
+.as-quick { display: flex; flex-wrap: wrap; gap: 6px; flex: 0 0 auto; padding: 0 14px 10px; }
+.as-chip {
+  height: 26px; padding: 0 10px; border-radius: var(--radius-pill);
+  background: var(--c-panel-soft); color: var(--c-text-secondary); font-size: 12px;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.as-chip:hover { background: var(--c-accent-weak); color: var(--c-accent); }
+
+.as-input-row { display: flex; gap: 8px; flex: 0 0 auto; padding: 12px 14px 8px; border-top: 1px solid var(--c-border); background: #fff; }
+.as-input-row input {
+  flex: 1; min-width: 0; height: 36px; padding: 0 12px;
+  border-radius: 10px; background: var(--c-panel-soft);
+  font-size: 13px; color: var(--c-text);
+}
+.as-input-row input:focus { outline: none; box-shadow: inset 0 0 0 1px var(--c-accent); }
+.as-input-row input::placeholder { color: var(--c-text-muted); }
+.as-send {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px;
+  display: grid; place-items: center; background: var(--c-accent); color: #fff;
+  transition: opacity var(--dur-fast);
+}
+.as-send svg { width: 18px; height: 18px; }
+.as-send:hover { opacity: 0.88; }
+.as-send:disabled { opacity: 0.45; pointer-events: none; }
+.as-foot {
+  margin: 0; padding: 0 14px 12px; flex: 0 0 auto;
+  background: #fff; border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  font-size: 11px; color: var(--c-text-muted);
+}
+
+/* 浮层展开时让左侧翻页箭头一起淡出，免得被盖住后只露一小截 */
+body.assistant-open #page-prev { opacity: 0; pointer-events: none; }
+
+/* 窄屏：浮层贴底全宽，避免挤出屏幕；max-height 用 vh 以兼容 #app 的 zoom 缩放 */
+@media (max-width: 800px) {
+  .assistant-panel { left: 12px; right: 12px; bottom: 88px; width: auto; max-height: calc(100vh - 110px); }
+}

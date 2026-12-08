@@ -3,6 +3,7 @@ export const CONFIG_KEY = 'compass_config_v1';
 export const META_KEY = 'compass_meta_v1';
 
 import { db, SETTINGS_STORE } from './db.js';
+import { applyThemeVars } from './theme.js';
 
 /* 外观设置镜像：localStorage 仍是主存储，IndexedDB 仅在清理浏览数据后兜底 */
 const MIRROR_ID = 'config';
@@ -52,6 +53,7 @@ export const DEFAULT_CONFIG = {
   openHistoryNewTab: false,
   /* 视图 */
   showWindmill: true,
+  showAssistant: true,
   showPageArrows: true,
   showWidgets: true,
   topBookmarks: false,
@@ -72,6 +74,22 @@ export const DEFAULT_CONFIG = {
   gridOffset: 12,
   hideIconName: false,
   iconShadow: false,
+  /* 图标主题：一套主题 = 底板策略 + 墨色规则 + 分类调色板。
+   * 具体 token 在 js/theme.js，这里只存「选了哪套」和几个全局覆盖项。 */
+  iconTheme: 'native',
+  /* 概念图形用哪套库：lucide / tabler / phosphor（整体切换，不混用） */
+  iconSet: 'lucide',
+  /* 全局图标来源：'' = 跟随主题；brand（真实彩色）/ mono（品牌单色）/
+   * concept（概念图形）/ letter（首字）。站点级可单独覆盖。 */
+  iconStyle: '',
+  /* 底板：'' = 跟随主题；none / brand / tint / flat */
+  iconPlate: '',
+  /* 墨色：auto = 按底板对比度自动；其余为具体色值 */
+  iconInk: 'auto',
+  /* 底板策略为 flat 时的统一底色 */
+  iconPlateColor: '#3f4654',
+  /* 分类配色：底板为 tint 时按分类取色（关掉则全部用同一色） */
+  iconTint: true,
   startAnimation: false,
   sortByFrequency: false,
   /* 搜索 */
@@ -105,6 +123,12 @@ export const DEFAULT_CONFIG = {
   activeWorkspace: 'default',
   workspaceCustom: [],
   workspaceDocks: {},
+  /* 已铺过「三页默认桌面」的工作台及其蓝图版本：{ [wsId]: 1 }。
+   * 只在缺失时自动铺一次——否则用户删掉的默认图标会在每次切换后自己长回来。 */
+  blueprintFilled: {},
+  /* sites/folders/pages 三张工作副本表当前归属哪个工作台。
+   * 与 activeWorkspace 不一致说明上次切换被中断，启动时会自动对齐（见 store.ensureWorkspaceData）。 */
+  dataWorkspaceId: 'default',
 };
 
 let cache = null;
@@ -196,6 +220,10 @@ export function applyConfig(cfg = loadConfig()) {
   set('--rows', String(layout.rows));
   set('--cols', String(layout.cols));
 
+  /* 图标主题的 token（墨色 / 调色板 / 底板色）在这里落成 CSS 变量：
+   * 切主题只改这些变量，不重建 426 个图标节点，所以是「秒切」而不是「重绘」。 */
+  applyThemeVars(cfg);
+
   const body = document.body;
   if (body) {
     body.classList.toggle('hide-label', !!cfg.hideIconName);
@@ -213,6 +241,7 @@ export function applyConfig(cfg = loadConfig()) {
   hide(document.getElementById('search-cats'), cfg.hideSearchCategory);
   hide(document.getElementById('search-wrap'), cfg.hideSearch);
   hide(document.getElementById('windmill'), !cfg.showWindmill);
+  hide(document.getElementById('assistant-btn'), !cfg.showAssistant);
   hide(document.getElementById('dock'), !cfg.showDock);
   document.getElementById('page-prev')?.classList.toggle('visible', !!cfg.showPageArrows);
   document.getElementById('page-next')?.classList.toggle('visible', !!cfg.showPageArrows);

@@ -70,7 +70,7 @@
 
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .chip {
-  height: 28px; padding: 0 11px;
+  height: 28px; padding: 0 11px; box-sizing: border-box;
   display: inline-flex; align-items: center; gap: 6px;
   border-radius: var(--radius-pill);
   background: #eceef2; color: var(--c-text-secondary);
@@ -81,6 +81,20 @@
 .chip.active { background: var(--c-accent); color: #fff; }
 .chip .chip-ico { width: 13px; height: 13px; }
 .chip.active .chip-ico { color: #fff; }
+
+/* 一级场景组：与二级分类在视觉上分层，避免 8 个组 + 若干分类混成一片 chip */
+.add-group-row {
+  margin-bottom: 10px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--c-border);
+}
+.add-group-row .chip {
+  background: transparent; border: 1px solid var(--c-border-strong);
+  font-weight: 600;
+}
+.add-group-row .chip:hover { background: var(--c-accent-weak); }
+.add-group-row .chip.active { background: var(--c-accent); border-color: var(--c-accent); color: #fff; }
+/* 搜索时标明当前结果是跨全部分类得到的 */
+.add-scope { padding: 0 4px 8px; font-size: 11.5px; color: var(--c-text-muted); }
 
 #add-list { display: flex; flex-direction: column; gap: 6px; }
 .add-item {

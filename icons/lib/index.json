@@ -1,0 +1,450 @@
+{
+ "concepts": {
+  "search": {
+   "lucide": "search.svg",
+   "tabler": "search.svg",
+   "phosphor": "magnifying-glass.svg"
+  },
+  "mail": {
+   "lucide": "mail.svg",
+   "tabler": "mail.svg",
+   "phosphor": "envelope.svg"
+  },
+  "calendar": {
+   "lucide": "calendar.svg",
+   "tabler": "calendar.svg",
+   "phosphor": "calendar.svg"
+  },
+  "clock": {
+   "lucide": "clock.svg",
+   "tabler": "clock.svg",
+   "phosphor": "clock.svg"
+  },
+  "star": {
+   "lucide": "star.svg",
+   "tabler": "star.svg",
+   "phosphor": "star.svg"
+  },
+  "heart": {
+   "lucide": "heart.svg",
+   "tabler": "heart.svg",
+   "phosphor": "heart.svg"
+  },
+  "folder": {
+   "lucide": "folder.svg",
+   "tabler": "folder.svg",
+   "phosphor": "folder.svg"
+  },
+  "settings": {
+   "lucide": "settings.svg",
+   "tabler": "settings.svg",
+   "phosphor": "gear.svg"
+  },
+  "user": {
+   "lucide": "user.svg",
+   "tabler": "user.svg",
+   "phosphor": "user.svg"
+  },
+  "home": {
+   "lucide": "house.svg",
+   "tabler": "home.svg",
+   "phosphor": "house.svg"
+  },
+  "link": {
+   "lucide": "link.svg",
+   "tabler": "link.svg",
+   "phosphor": "link.svg"
+  },
+  "lock": {
+   "lucide": "lock.svg",
+   "tabler": "lock.svg",
+   "phosphor": "lock.svg"
+  },
+  "shield": {
+   "lucide": "shield.svg",
+   "tabler": "shield.svg",
+   "phosphor": "shield.svg"
+  },
+  "globe": {
+   "lucide": "globe.svg",
+   "tabler": "world.svg",
+   "phosphor": "globe.svg"
+  },
+  "tag": {
+   "lucide": "tag.svg",
+   "tabler": "tag.svg",
+   "phosphor": "tag.svg"
+  },
+  "video": {
+   "lucide": "video.svg",
+   "tabler": "video.svg",
+   "phosphor": "video-camera.svg"
+  },
+  "play": {
+   "lucide": "play.svg",
+   "tabler": "player-play.svg",
+   "phosphor": "play.svg"
+  },
+  "music": {
+   "lucide": "music.svg",
+   "tabler": "music.svg",
+   "phosphor": "music-notes.svg"
+  },
+  "image": {
+   "lucide": "image.svg",
+   "tabler": "photo.svg",
+   "phosphor": "image.svg"
+  },
+  "camera": {
+   "lucide": "camera.svg",
+   "tabler": "camera.svg",
+   "phosphor": "camera.svg"
+  },
+  "film": {
+   "lucide": "film.svg",
+   "tabler": "movie.svg",
+   "phosphor": "film-strip.svg"
+  },
+  "pen": {
+   "lucide": "pencil.svg",
+   "tabler": "pencil.svg",
+   "phosphor": "pencil-simple.svg"
+  },
+  "book": {
+   "lucide": "book.svg",
+   "tabler": "book.svg",
+   "phosphor": "book.svg"
+  },
+  "newspaper": {
+   "lucide": "newspaper.svg",
+   "tabler": "news.svg",
+   "phosphor": "newspaper.svg"
+  },
+  "mic": {
+   "lucide": "mic.svg",
+   "tabler": "microphone.svg",
+   "phosphor": "microphone.svg"
+  },
+  "gamepad": {
+   "lucide": "gamepad-2.svg",
+   "tabler": "device-gamepad-2.svg",
+   "phosphor": "game-controller.svg"
+  },
+  "palette": {
+   "lucide": "palette.svg",
+   "tabler": "palette.svg",
+   "phosphor": "palette.svg"
+  },
+  "type": {
+   "lucide": "type.svg",
+   "tabler": "typography.svg",
+   "phosphor": "text-t.svg"
+  },
+  "layers": {
+   "lucide": "layers.svg",
+   "tabler": "stack-2.svg",
+   "phosphor": "stack.svg"
+  },
+  "briefcase": {
+   "lucide": "briefcase.svg",
+   "tabler": "briefcase.svg",
+   "phosphor": "briefcase.svg"
+  },
+  "file": {
+   "lucide": "file-text.svg",
+   "tabler": "file-text.svg",
+   "phosphor": "file-text.svg"
+  },
+  "table": {
+   "lucide": "table.svg",
+   "tabler": "table.svg",
+   "phosphor": "table.svg"
+  },
+  "presentation": {
+   "lucide": "presentation.svg",
+   "tabler": "presentation.svg",
+   "phosphor": "presentation-chart.svg"
+  },
+  "check": {
+   "lucide": "circle-check.svg",
+   "tabler": "checkbox.svg",
+   "phosphor": "check-square.svg"
+  },
+  "note": {
+   "lucide": "sticky-note.svg",
+   "tabler": "note.svg",
+   "phosphor": "note-pencil.svg"
+  },
+  "chart": {
+   "lucide": "chart-column.svg",
+   "tabler": "chart-bar.svg",
+   "phosphor": "chart-bar.svg"
+  },
+  "kanban": {
+   "lucide": "kanban.svg",
+   "tabler": "layout-kanban.svg",
+   "phosphor": "kanban.svg"
+  },
+  "cloud": {
+   "lucide": "cloud.svg",
+   "tabler": "cloud.svg",
+   "phosphor": "cloud.svg"
+  },
+  "weather": {
+   "lucide": "cloud-sun.svg",
+   "tabler": "sun.svg",
+   "phosphor": "cloud-sun.svg"
+  },
+  "download": {
+   "lucide": "download.svg",
+   "tabler": "download.svg",
+   "phosphor": "download-simple.svg"
+  },
+  "upload": {
+   "lucide": "upload.svg",
+   "tabler": "upload.svg",
+   "phosphor": "upload-simple.svg"
+  },
+  "code": {
+   "lucide": "code.svg",
+   "tabler": "code.svg",
+   "phosphor": "code.svg"
+  },
+  "terminal": {
+   "lucide": "terminal.svg",
+   "tabler": "terminal-2.svg",
+   "phosphor": "terminal-window.svg"
+  },
+  "database": {
+   "lucide": "database.svg",
+   "tabler": "database.svg",
+   "phosphor": "database.svg"
+  },
+  "server": {
+   "lucide": "server.svg",
+   "tabler": "server.svg",
+   "phosphor": "hard-drives.svg"
+  },
+  "cpu": {
+   "lucide": "cpu.svg",
+   "tabler": "cpu.svg",
+   "phosphor": "cpu.svg"
+  },
+  "git": {
+   "lucide": "git-branch.svg",
+   "tabler": "git-branch.svg",
+   "phosphor": "git-branch.svg"
+  },
+  "package": {
+   "lucide": "package.svg",
+   "tabler": "package.svg",
+   "phosphor": "package.svg"
+  },
+  "bug": {
+   "lucide": "bug.svg",
+   "tabler": "bug.svg",
+   "phosphor": "bug.svg"
+  },
+  "sparkles": {
+   "lucide": "sparkles.svg",
+   "tabler": "sparkles.svg",
+   "phosphor": "sparkle.svg"
+  },
+  "bot": {
+   "lucide": "bot.svg",
+   "tabler": "robot.svg",
+   "phosphor": "robot.svg"
+  },
+  "cart": {
+   "lucide": "shopping-cart.svg",
+   "tabler": "shopping-cart.svg",
+   "phosphor": "shopping-cart.svg"
+  },
+  "wallet": {
+   "lucide": "wallet.svg",
+   "tabler": "wallet.svg",
+   "phosphor": "wallet.svg"
+  },
+  "utensils": {
+   "lucide": "utensils.svg",
+   "tabler": "tools-kitchen-2.svg",
+   "phosphor": "fork-knife.svg"
+  },
+  "plane": {
+   "lucide": "plane.svg",
+   "tabler": "plane.svg",
+   "phosphor": "airplane.svg"
+  },
+  "train": {
+   "lucide": "train-front.svg",
+   "tabler": "train.svg",
+   "phosphor": "train.svg"
+  },
+  "hotel": {
+   "lucide": "hotel.svg",
+   "tabler": "bed.svg",
+   "phosphor": "bed.svg"
+  },
+  "map": {
+   "lucide": "map.svg",
+   "tabler": "map.svg",
+   "phosphor": "map-trifold.svg"
+  },
+  "ticket": {
+   "lucide": "ticket.svg",
+   "tabler": "ticket.svg",
+   "phosphor": "ticket.svg"
+  },
+  "gift": {
+   "lucide": "gift.svg",
+   "tabler": "gift.svg",
+   "phosphor": "gift.svg"
+  },
+  "truck": {
+   "lucide": "truck.svg",
+   "tabler": "truck.svg",
+   "phosphor": "truck.svg"
+  },
+  "coffee": {
+   "lucide": "coffee.svg",
+   "tabler": "coffee.svg",
+   "phosphor": "coffee.svg"
+  },
+  "landmark": {
+   "lucide": "landmark.svg",
+   "tabler": "building-bank.svg",
+   "phosphor": "bank.svg"
+  },
+  "receipt": {
+   "lucide": "receipt.svg",
+   "tabler": "receipt.svg",
+   "phosphor": "receipt.svg"
+  },
+  "award": {
+   "lucide": "award.svg",
+   "tabler": "certificate.svg",
+   "phosphor": "certificate.svg"
+  },
+  "scale": {
+   "lucide": "scale.svg",
+   "tabler": "scale.svg",
+   "phosphor": "scales.svg"
+  },
+  "building": {
+   "lucide": "building-2.svg",
+   "tabler": "building.svg",
+   "phosphor": "buildings.svg"
+  },
+  "seal": {
+   "lucide": "badge-check.svg",
+   "tabler": "badge.svg",
+   "phosphor": "seal-check.svg"
+  },
+  "stamp": {
+   "lucide": "stamp.svg",
+   "tabler": "rosette.svg",
+   "phosphor": "stamp.svg"
+  },
+  "users": {
+   "lucide": "users.svg",
+   "tabler": "users.svg",
+   "phosphor": "users.svg"
+  },
+  "graduation": {
+   "lucide": "graduation-cap.svg",
+   "tabler": "school.svg",
+   "phosphor": "graduation-cap.svg"
+  },
+  "bookopen": {
+   "lucide": "book-open.svg",
+   "tabler": "book.svg",
+   "phosphor": "book-open.svg"
+  },
+  "searchuser": {
+   "lucide": "user-search.svg",
+   "tabler": "user-search.svg",
+   "phosphor": "user-focus.svg"
+  },
+  "message": {
+   "lucide": "message-circle.svg",
+   "tabler": "message-circle.svg",
+   "phosphor": "chat-circle.svg"
+  },
+  "share": {
+   "lucide": "share-2.svg",
+   "tabler": "share.svg",
+   "phosphor": "share-network.svg"
+  },
+  "trophy": {
+   "lucide": "trophy.svg",
+   "tabler": "trophy.svg",
+   "phosphor": "trophy.svg"
+  },
+  "wrench": {
+   "lucide": "wrench.svg",
+   "tabler": "tool.svg",
+   "phosphor": "wrench.svg"
+  },
+  "monitor": {
+   "lucide": "monitor.svg",
+   "tabler": "device-desktop.svg",
+   "phosphor": "desktop.svg"
+  },
+  "filter": {
+   "lucide": "filter.svg",
+   "tabler": "filter.svg",
+   "phosphor": "funnel.svg"
+  },
+  "list": {
+   "lucide": "list.svg",
+   "tabler": "list.svg",
+   "phosphor": "list.svg"
+  },
+  "grid": {
+   "lucide": "layout-grid.svg",
+   "tabler": "layout-grid.svg",
+   "phosphor": "squares-four.svg"
+  }
+ },
+ "categoryConcept": {
+  "office": "briefcase",
+  "ai-global": "sparkles",
+  "ai-cn": "sparkles",
+  "assets": "layers",
+  "dev": "code",
+  "gov-data": "chart",
+  "industry-data": "chart",
+  "licensing": "award",
+  "tools": "wrench",
+  "news-cn": "newspaper",
+  "post": "upload",
+  "gov-biz": "landmark",
+  "social-cn": "message",
+  "social-global": "message",
+  "creator-backstage": "monitor",
+  "video-cn": "video",
+  "shopping-cn": "cart",
+  "design": "palette",
+  "game": "gamepad",
+  "shopping-global": "cart",
+  "video": "video",
+  "news-global": "newspaper",
+  "finance": "wallet",
+  "music": "music",
+  "life": "home",
+  "pro-community": "users",
+  "search": "search",
+  "video-global": "video",
+  "reading": "book",
+  "edu": "graduation",
+  "gov-person": "landmark",
+  "job": "searchuser",
+  "compliance": "shield",
+  "sports": "trophy"
+ },
+ "sets": [
+  "lucide",
+  "tabler",
+  "phosphor"
+ ]
+}
