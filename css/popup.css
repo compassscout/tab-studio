@@ -34,8 +34,13 @@ body { width: 348px; background: var(--bg); color: var(--fg); font: 13px/1.5 -ap
   outline: 2px solid transparent; outline-offset: 2px; transition: outline-color .15s ease;
 }
 .opt-preview img.favicon { width: 60%; height: 60%; object-fit: contain; display: block; }
-.opt-preview img.favicon.mono { filter: invert(1) brightness(1.6); }
-.opt-preview .letter { font-size: 18px; line-height: 1; }
+/* 单色图标跟墨色走：白底（ink-light）不反白，深底才反白 */
+.opt-preview.ink-dark img.favicon.mono { filter: invert(1); }
+.opt-preview.ink-light img.favicon.mono,
+.opt-preview.ink-fixed img.favicon.mono { filter: none; }
+.opt-preview .letter { font-size: 18px; line-height: 1; color: #fff; }
+.opt-preview.ink-light .letter { color: var(--ink-on-light, #1f232b); }
+.opt-preview.ink-fixed .letter { color: var(--local-ink, #fff); }
 .opt-empty { background: var(--field); color: var(--muted); border: 1px dashed var(--line); font-size: 22px; font-weight: 400; }
 .icon-opt.active .opt-preview { outline-color: var(--brand); }
 .icon-opt.active .opt-cap { color: var(--fg); }

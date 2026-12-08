@@ -38,17 +38,6 @@ const BRAND_COLORS = {
   'neteasecloudmusic.svg': '#C20C0C', 'amazon.svg': '#FF9900',
 };
 
-/** 相对亮度：判断品牌底上该用白色还是黑色图形 */
-function hexLum(hex) {
-  try {
-    const n = parseInt(hex.slice(1), 16);
-    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-  } catch (e) {
-    return 0;
-  }
-}
-
 let assetIndex = null;
 let tokenSeed = 0;
 
@@ -430,7 +419,10 @@ export function paintIcon(container, site, { size = 64 } = {}) {
       hit.decoding = 'async';
       hit.draggable = false;
       hit.referrerPolicy = 'no-referrer';
-      if (known.brand && hexLum(known.brand) < 0.55) hit.classList.add('mono');
+      /* 内置 icons/sites/*.svg 是单色模板：加 mono 后由 CSS 按墨色决定要不要反白。
+         不能在这里按品牌色亮度自己判断——现在底板是白的，深色品牌图形本来就该是深色，
+         再 invert 一次就变成白底白图（上一版就这么把 7 个图标刷没了）。 */
+      if (known.brand && String(known.src).includes('/icons/sites/')) hit.classList.add('mono');
       hit.addEventListener('error', () => {
         resolvedMemo.delete(memoKey);
         hit.remove();
@@ -453,6 +445,7 @@ export function paintIcon(container, site, { size = 64 } = {}) {
     img.decoding = 'async';
     img.draggable = false;
     img.referrerPolicy = 'no-referrer';
+    if (brand && String(sources[0].src).includes('/icons/sites/')) img.classList.add('mono');
     container.appendChild(img);
 
     /* 并发名额只释放一次：之前的实现里，超时先放弃的图标在排队轮到自己时

@@ -278,8 +278,12 @@ body.anim-bounce .cell.start-animate { animation-timing-function: cubic-bezier(0
 }
 /* 只在首次入场时做一次缩放淡入；翻页/重排的重建不再重播，避免整屏闪 */
 .cell.start-animate .favicon { animation: fav-in 180ms ease-out both; }
-/* 深色品牌底上的单色图标反白 */
-.cell .favicon.mono { filter: invert(1); }
+/* 内置单色图标（icons/sites/*.svg）：跟墨色走，不自己判亮度。
+ * 浅底（白底/分类色浅色）用深墨 → 不反白；深底（无底板、统一深色）用浅墨 → 反白。
+ * 早期这里是一条无条件的 invert(1)，在白底上会把图形刷成白的（等于图标消失）。 */
+.cell .icon.ink-dark .favicon.mono { filter: invert(1); }
+.cell .icon.ink-light .favicon.mono,
+.cell .icon.ink-fixed .favicon.mono { filter: none; }
 @keyframes fav-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
 .cell .letter {
   width: 100%; height: 100%;
